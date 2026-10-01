@@ -2,6 +2,7 @@
 
 import logging
 from asyncio import sleep as async_sleep
+from asyncio import to_thread
 from base64 import b64encode
 from enum import IntEnum, StrEnum
 from math import isfinite
@@ -42,6 +43,7 @@ from clyde.constants import (
 from clyde.embed import Embed
 from clyde.message import Message
 from clyde.poll import Poll
+from clyde.transport import RequestPolicy, _RequestBudget
 from clyde.validation import Validation
 
 TopLevelComponent: TypeAlias = (
@@ -367,6 +369,12 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
 
     https://discord.com/developers/docs/resources/webhook
 
+    All HTTP methods accept a keyword-only ``request_policy``. HTTP failures
+    raise ``niquests.HTTPError``; network failures retain their
+    ``niquests.RequestException`` type. Configured limits raise
+    ``RateLimitExceeded`` or ``RequestDeadlineExceeded``. Async methods preserve
+    ``asyncio.CancelledError`` and close transport resources when cancelled.
+
     Attributes:
         url (str): The URL used for executing the Webhook (returned by the Webhooks OAuth2 flow).
 
@@ -503,11 +511,15 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
         """Create a shallow copy with rebuilt Component ownership state."""
         return msgspec.structs.replace(self)
 
-    def execute(self: Self) -> Response:
+    def execute(self: Self, *, request_policy: RequestPolicy | None = None) -> Response:
         """
         Execute the current Webhook instance.
 
         https://discord.com/developers/docs/resources/webhook#execute-webhook
+
+        Arguments:
+            request_policy (RequestPolicy | None): Transport limits; None preserves
+                the default network timeouts and unlimited rate-limit retries.
 
         Returns:
             res (Response): Response object for the execution request.
@@ -521,13 +533,25 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
             _EXECUTE_PAYLOAD_FIELDS, _EXECUTE_QUERY_FIELDS
         )
 
-        return self._send_request("POST", self._base_url(), req, operation="execute")
+        return self._send_request(
+            "POST",
+            self._base_url(),
+            req,
+            operation="execute",
+            request_policy=request_policy,
+        )
 
-    async def execute_async(self: Self) -> Response:
+    async def execute_async(
+        self: Self, *, request_policy: RequestPolicy | None = None
+    ) -> Response:
         """
         Asynchronously execute the current Webhook instance.
 
         https://discord.com/developers/docs/resources/webhook#execute-webhook
+
+        Arguments:
+            request_policy (RequestPolicy | None): Transport limits; None preserves
+                the default network timeouts and unlimited rate-limit retries.
 
         Returns:
             res (Response): Response object for the execution request.
@@ -542,33 +566,47 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
         )
 
         return await self._send_request_async(
-            "POST", self._base_url(), req, operation="execute"
+            "POST",
+            self._base_url(),
+            req,
+            operation="execute",
+            request_policy=request_policy,
         )
 
-    def get(self: Self) -> "Webhook":
+    def get(self: Self, *, request_policy: RequestPolicy | None = None) -> "Webhook":
         """
         Get the current Webhook using its token.
 
         https://docs.discord.com/developers/resources/webhook#get-webhook-with-token
 
+        Arguments:
+            request_policy (RequestPolicy | None): Optional transport limits.
+
         Returns:
             webhook (Webhook): Webhook populated with Discord's response data.
         """
-        res: Response = self._send_request("GET", self._base_url(), {}, operation="get")
+        res: Response = self._send_request(
+            "GET", self._base_url(), {}, operation="get", request_policy=request_policy
+        )
 
         return self._decode_webhook(res)
 
-    async def get_async(self: Self) -> "Webhook":
+    async def get_async(
+        self: Self, *, request_policy: RequestPolicy | None = None
+    ) -> "Webhook":
         """
         Asynchronously get the current Webhook using its token.
 
         https://docs.discord.com/developers/resources/webhook#get-webhook-with-token
 
+        Arguments:
+            request_policy (RequestPolicy | None): Optional transport limits.
+
         Returns:
             webhook (Webhook): Webhook populated with Discord's response data.
         """
         res: Response = await self._send_request_async(
-            "GET", self._base_url(), {}, operation="get"
+            "GET", self._base_url(), {}, operation="get", request_policy=request_policy
         )
 
         return self._decode_webhook(res)
@@ -579,6 +617,7 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
         name: UnsetType | str = UNSET,
         avatar: _Avatar = UNSET,
         reason: str | None = None,
+        request_policy: RequestPolicy | None = None,
     ) -> Response:
         """
         Modify the current Webhook using its token.
@@ -596,12 +635,21 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
 
             reason (str | None): Optional audit log reason (1-512 characters).
 
+            request_policy (RequestPolicy | None): Transport limits; None preserves
+                the default network timeouts and unlimited rate-limit retries.
+
         Returns:
             res (Response): Response object containing the modified Webhook.
         """
         req: dict[str, Any] = self._modify_request(name, avatar, reason)
 
-        return self._send_request("PATCH", self._base_url(), req, operation="modify")
+        return self._send_request(
+            "PATCH",
+            self._base_url(),
+            req,
+            operation="modify",
+            request_policy=request_policy,
+        )
 
     async def modify_async(
         self: Self,
@@ -609,12 +657,16 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
         name: UnsetType | str = UNSET,
         avatar: _Avatar = UNSET,
         reason: str | None = None,
+        request_policy: RequestPolicy | None = None,
     ) -> Response:
         """
         Asynchronously modify the current Webhook using its token.
 
         Fields left as ``UNSET`` remain unchanged. Set ``avatar`` to ``None`` to
         clear the default avatar; otherwise, provide Discord-compatible image data.
+
+        Image file reading and byte encoding run in a worker thread. Cancellation
+        stops awaiting preparation but does not interrupt an already running worker.
 
         https://docs.discord.com/developers/resources/webhook#modify-webhook-with-token
 
@@ -626,16 +678,30 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
 
             reason (str | None): Optional audit log reason (1-512 characters).
 
+            request_policy (RequestPolicy | None): Transport limits; None preserves
+                the default network timeouts and unlimited rate-limit retries.
+
         Returns:
             res (Response): Response object containing the modified Webhook.
         """
+        if isinstance(avatar, (bytes, Path)):
+            avatar = await to_thread(self._avatar_data, avatar)
         req: dict[str, Any] = self._modify_request(name, avatar, reason)
 
         return await self._send_request_async(
-            "PATCH", self._base_url(), req, operation="modify"
+            "PATCH",
+            self._base_url(),
+            req,
+            operation="modify",
+            request_policy=request_policy,
         )
 
-    def delete(self: Self, reason: str | None = None) -> Response:
+    def delete(
+        self: Self,
+        reason: str | None = None,
+        *,
+        request_policy: RequestPolicy | None = None,
+    ) -> Response:
         """
         Permanently delete the current Webhook using its token.
 
@@ -643,6 +709,8 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
 
         Arguments:
             reason (str | None): Optional audit log reason (1-512 characters).
+
+            request_policy (RequestPolicy | None): Optional transport limits.
 
         Returns:
             res (Response): Response object for the deletion request.
@@ -652,9 +720,15 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
             self._base_url(),
             self._audit_log_request(reason),
             operation="delete",
+            request_policy=request_policy,
         )
 
-    async def delete_async(self: Self, reason: str | None = None) -> Response:
+    async def delete_async(
+        self: Self,
+        reason: str | None = None,
+        *,
+        request_policy: RequestPolicy | None = None,
+    ) -> Response:
         """
         Asynchronously and permanently delete the current Webhook using its token.
 
@@ -662,6 +736,8 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
 
         Arguments:
             reason (str | None): Optional audit log reason (1-512 characters).
+
+            request_policy (RequestPolicy | None): Optional transport limits.
 
         Returns:
             res (Response): Response object for the deletion request.
@@ -671,9 +747,12 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
             self._base_url(),
             self._audit_log_request(reason),
             operation="delete",
+            request_policy=request_policy,
         )
 
-    def get_message(self: Self, message_id: str) -> Message:
+    def get_message(
+        self: Self, message_id: str, *, request_policy: RequestPolicy | None = None
+    ) -> Message:
         """
         Get a message previously sent by this Webhook.
 
@@ -681,6 +760,8 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
 
         Arguments:
             message_id (str): ID of the message to retrieve.
+
+            request_policy (RequestPolicy | None): Optional transport limits.
 
         Returns:
             message (Message): Message populated with Discord's response data.
@@ -692,11 +773,14 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
             self._message_url(message_id),
             {"params": self._build_query_params(_MESSAGE_QUERY_FIELDS)},
             operation="get_message",
+            request_policy=request_policy,
         )
 
         return self._decode_message(res)
 
-    async def get_message_async(self: Self, message_id: str) -> Message:
+    async def get_message_async(
+        self: Self, message_id: str, *, request_policy: RequestPolicy | None = None
+    ) -> Message:
         """
         Asynchronously get a message previously sent by this Webhook.
 
@@ -704,6 +788,8 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
 
         Arguments:
             message_id (str): ID of the message to retrieve.
+
+            request_policy (RequestPolicy | None): Optional transport limits.
 
         Returns:
             message (Message): Message populated with Discord's response data.
@@ -715,11 +801,14 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
             self._message_url(message_id),
             {"params": self._build_query_params(_MESSAGE_QUERY_FIELDS)},
             operation="get_message",
+            request_policy=request_policy,
         )
 
         return self._decode_message(res)
 
-    def edit_message(self: Self, message_id: str) -> Response:
+    def edit_message(
+        self: Self, message_id: str, *, request_policy: RequestPolicy | None = None
+    ) -> Response:
         """
         Edit a message previously sent by this Webhook.
 
@@ -736,6 +825,8 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
         Arguments:
             message_id (str): ID of the message to edit.
 
+            request_policy (RequestPolicy | None): Optional transport limits.
+
         Returns:
             res (Response): Response object containing the edited message.
         """
@@ -747,10 +838,16 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
         )
 
         return self._send_request(
-            "PATCH", self._message_url(message_id), req, operation="edit_message"
+            "PATCH",
+            self._message_url(message_id),
+            req,
+            operation="edit_message",
+            request_policy=request_policy,
         )
 
-    async def edit_message_async(self: Self, message_id: str) -> Response:
+    async def edit_message_async(
+        self: Self, message_id: str, *, request_policy: RequestPolicy | None = None
+    ) -> Response:
         """
         Asynchronously edit a message previously sent by this Webhook.
 
@@ -767,6 +864,8 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
         Arguments:
             message_id (str): ID of the message to edit.
 
+            request_policy (RequestPolicy | None): Optional transport limits.
+
         Returns:
             res (Response): Response object containing the edited message.
         """
@@ -778,7 +877,11 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
         )
 
         return await self._send_request_async(
-            "PATCH", self._message_url(message_id), req, operation="edit_message"
+            "PATCH",
+            self._message_url(message_id),
+            req,
+            operation="edit_message",
+            request_policy=request_policy,
         )
 
     def set_content(
@@ -1857,41 +1960,56 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
         request: dict[str, Any],
         *,
         operation: _WebhookOperation,
+        request_policy: RequestPolicy | None = None,
     ) -> Response:
         """Send a synchronous Webhook request with rate-limit retries."""
+        budget = _RequestBudget(request_policy)
         request_id: str = uuid4().hex
         attempt: int = 1
         retry_count: int = 0
         total_delay_s: float = 0.0
 
-        with Session() as session:
+        with Session(retries=0) as session:
             while True:
+                options = budget.request_options(method)
                 _logger.debug(
                     f"Sending Discord webhook request: {request_id=}, {operation=}, {method=}, {attempt=:,}"
                 )
                 started_at: float = perf_counter()
 
                 try:
-                    response: Response = session.request(method, url, **request)
+                    response: Response = session.request(
+                        method, url, **request, **options
+                    )
                 except niquests.RequestException as error:
                     elapsed_ms: float = (perf_counter() - started_at) * 1000
                     error_type: str = type(error).__name__
                     _logger.debug(
                         f"Discord webhook transport failed: {request_id=}, {operation=}, {method=}, {attempt=:,}, {error_type=}, {elapsed_ms=:,.1f}"
                     )
+                    budget.remaining()
                     raise
 
-                elapsed_ms = (perf_counter() - started_at) * 1000
-                status_code: int | None = response.status_code
-                response_bytes: int = len(response.content or b"")
-                _logger.debug(
-                    f"Discord webhook response received: {request_id=}, {operation=}, {method=}, {attempt=:,}, {status_code=}, {elapsed_ms=:,.1f}, {response_bytes=:,}"
-                )
+                with response:
+                    budget.remaining()
+                    elapsed_ms = (perf_counter() - started_at) * 1000
+                    status_code: int | None = response.status_code
+                    response_bytes: int = len(response.content or b"")
+                    _logger.debug(
+                        f"Discord webhook response received: {request_id=}, {operation=}, {method=}, {attempt=:,}, {status_code=}, {elapsed_ms=:,.1f}, {response_bytes=:,}"
+                    )
 
-                if status_code != 429:
-                    break
+                    if status_code != 429:
+                        if retry_count and response.ok:
+                            final_status_code: int | None = response.status_code
+                            _logger.info(
+                                f"Discord webhook request recovered after rate limiting: {request_id=}, {operation=}, {retry_count=:,}, {total_delay_s=:,.3f}, {final_status_code=}"
+                            )
+                        return self._raise_for_status(response, request)
 
-                delay_s, delay_source = self._ratelimit_retry(response)
+                    delay_s, delay_source = self._retry_delay(
+                        response, budget, retry_count
+                    )
                 _logger.warning(
                     f"Discord rate limit received; retrying: {request_id=}, {operation=}, {attempt=:,}, {delay_s=:,.3f}, {delay_source=}"
                 )
@@ -1900,14 +2018,6 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
                 retry_count += 1
                 attempt += 1
 
-            if retry_count and response.ok:
-                final_status_code: int | None = response.status_code
-                _logger.info(
-                    f"Discord webhook request recovered after rate limiting: {request_id=}, {operation=}, {retry_count=:,}, {total_delay_s=:,.3f}, {final_status_code=}"
-                )
-
-            return self._raise_for_status(response, request)
-
     async def _send_request_async(
         self: Self,
         method: str,
@@ -1915,41 +2025,56 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
         request: dict[str, Any],
         *,
         operation: _WebhookOperation,
+        request_policy: RequestPolicy | None = None,
     ) -> Response:
         """Send an asynchronous Webhook request with rate-limit retries."""
+        budget = _RequestBudget(request_policy)
         request_id: str = uuid4().hex
         attempt: int = 1
         retry_count: int = 0
         total_delay_s: float = 0.0
 
-        async with AsyncSession() as session:
+        async with budget.limit(), AsyncSession(retries=0) as session:
             while True:
+                options = budget.request_options(method)
                 _logger.debug(
                     f"Sending Discord webhook request: {request_id=}, {operation=}, {method=}, {attempt=:,}"
                 )
                 started_at: float = perf_counter()
 
                 try:
-                    response: Response = await session.request(method, url, **request)
+                    response: Response = await session.request(
+                        method, url, **request, **options
+                    )
                 except niquests.RequestException as error:
                     elapsed_ms: float = (perf_counter() - started_at) * 1000
                     error_type: str = type(error).__name__
                     _logger.debug(
                         f"Discord webhook transport failed: {request_id=}, {operation=}, {method=}, {attempt=:,}, {error_type=}, {elapsed_ms=:,.1f}"
                     )
+                    budget.remaining()
                     raise
 
-                elapsed_ms = (perf_counter() - started_at) * 1000
-                status_code: int | None = response.status_code
-                response_bytes: int = len(response.content or b"")
-                _logger.debug(
-                    f"Discord webhook response received: {request_id=}, {operation=}, {method=}, {attempt=:,}, {status_code=}, {elapsed_ms=:,.1f}, {response_bytes=:,}"
-                )
+                async with response:
+                    budget.remaining()
+                    elapsed_ms = (perf_counter() - started_at) * 1000
+                    status_code: int | None = response.status_code
+                    response_bytes: int = len(response.content or b"")
+                    _logger.debug(
+                        f"Discord webhook response received: {request_id=}, {operation=}, {method=}, {attempt=:,}, {status_code=}, {elapsed_ms=:,.1f}, {response_bytes=:,}"
+                    )
 
-                if status_code != 429:
-                    break
+                    if status_code != 429:
+                        if retry_count and response.ok:
+                            final_status_code: int | None = response.status_code
+                            _logger.info(
+                                f"Discord webhook request recovered after rate limiting: {request_id=}, {operation=}, {retry_count=:,}, {total_delay_s=:,.3f}, {final_status_code=}"
+                            )
+                        return self._raise_for_status(response, request)
 
-                delay_s, delay_source = self._ratelimit_retry(response)
+                    delay_s, delay_source = self._retry_delay(
+                        response, budget, retry_count
+                    )
                 _logger.warning(
                     f"Discord rate limit received; retrying: {request_id=}, {operation=}, {attempt=:,}, {delay_s=:,.3f}, {delay_source=}"
                 )
@@ -1958,13 +2083,15 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
                 retry_count += 1
                 attempt += 1
 
-            if retry_count and response.ok:
-                final_status_code: int | None = response.status_code
-                _logger.info(
-                    f"Discord webhook request recovered after rate limiting: {request_id=}, {operation=}, {retry_count=:,}, {total_delay_s=:,.3f}, {final_status_code=}"
-                )
-
-            return self._raise_for_status(response, request)
+    @staticmethod
+    def _retry_delay(
+        response: Response, budget: _RequestBudget, retry_count: int
+    ) -> tuple[float, _RatelimitDelaySource]:
+        """Make the same bounded retry decision for sync and async delivery."""
+        budget.check_retry(response, retry_count)
+        delay, source = Webhook._ratelimit_retry(response)
+        budget.check_delay(delay)
+        return delay, source
 
     @staticmethod
     def _ratelimit_retry(res: Response) -> tuple[float, _RatelimitDelaySource]:

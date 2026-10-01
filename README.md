@@ -21,7 +21,7 @@ Clyde supports plain messages, [Components](https://discord.com/developers/docs/
 - Plain content, every webhook-compatible Discord Component, and field-level Embed controls
 - Helpers for Discord-flavored Markdown and timestamps
 - Synchronous and asynchronous HTTP requests through [niquests](https://github.com/jawah/niquests)
-- Automatic retries when Discord returns a rate limit
+- Automatic rate-limit retries with [optional timeouts, retry limits, and delivery budgets](docs/transport.md)
 - [API documentation](https://clyde.e3n.im/) generated with [Zensical](https://github.com/zensical/zensical)
 
 ## Installation
@@ -71,10 +71,7 @@ webhook.add_component(
         TextDisplay(content="[Clyde](https://github.com/EthanC/Clyde) says hi!"),
         ActionRow(
             components=[
-                LinkButton(
-                    label="Try Clyde",
-                    url="https://github.com/EthanC/Clyde",
-                )
+                LinkButton(label="Try Clyde", url="https://github.com/EthanC/Clyde")
             ]
         ),
     ]

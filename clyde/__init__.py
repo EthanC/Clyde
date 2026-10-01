@@ -24,6 +24,7 @@ from clyde.markdown import Markdown
 from clyde.message import Message
 from clyde.poll import Poll, PollAnswer, PollMediaAnswer, PollMediaQuestion
 from clyde.timestamp import Timestamp, TimestampStyles
+from clyde.transport import RateLimitExceeded, RequestDeadlineExceeded, RequestPolicy
 from clyde.webhook import (
     AllowedMentions,
     AllowedMentionTypes,
@@ -50,6 +51,9 @@ __all__: list[str] = [
     "PollMediaQuestion",
     "Timestamp",
     "TimestampStyles",
+    "RateLimitExceeded",
+    "RequestDeadlineExceeded",
+    "RequestPolicy",
     "TopLevelComponent",
     "AllowedMentions",
     "AllowedMentionTypes",
