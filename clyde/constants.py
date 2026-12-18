@@ -10,7 +10,8 @@ from typing import Final
 
 WEBHOOK_FILE_UPLOAD_MAX_SIZE: Final[int] = 20 * 1024 * 1024
 """
-Maximum combined size in bytes of files uploaded by a Webhook request.
+Maximum size in bytes of each file uploaded by a Webhook request. Discord accepts more
+than one file of this size in a request.
 
 https://docs.discord.com/developers/reference#uploading-files
 """

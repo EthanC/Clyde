@@ -694,18 +694,23 @@ def test_webhook_execute_requires_message() -> None:
 
 
 def test_webhook_file_upload_size_limit() -> None:
-    """Allow file uploads at the 20 MiB request limit."""
+    """
+    A test-case to validate that Discord accepts files at the size limit, which applies
+    to each file rather than to the request.
+    """
     webhook = Webhook(url=STRING_URL_WEBHOOK)
-    webhook.add_attachment("first.bin", b"x" * (WEBHOOK_FILE_UPLOAD_MAX_SIZE // 2))
-    webhook.add_attachment("second.bin", b"x" * (WEBHOOK_FILE_UPLOAD_MAX_SIZE // 2))
+    webhook.add_attachment("first.bin", bytes(WEBHOOK_FILE_UPLOAD_MAX_SIZE))
+    webhook.add_attachment("second.bin", bytes(WEBHOOK_FILE_UPLOAD_MAX_SIZE))
 
-    webhook._validate()
+    res: Response = webhook.execute()
+
+    assert isinstance(res, Response) and res.ok
 
 
 def test_webhook_rejects_oversized_file_upload_before_execution(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Reject files over 20 MiB before building or sending the request."""
+    """Reject a file over 20 MiB before building or sending the request."""
     webhook = Webhook(url=STRING_URL_WEBHOOK)
     webhook.add_attachment("oversized.bin", b"x" * (WEBHOOK_FILE_UPLOAD_MAX_SIZE + 1))
 

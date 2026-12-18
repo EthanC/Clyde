@@ -1547,14 +1547,13 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
         """Convert applicable data types and validate the Webhook prior to serialization."""
         self._sync_component_owners()
 
-        attachment_bytes: int = sum(
-            len(attachment.content)
+        if any(
+            len(attachment.content) > WEBHOOK_FILE_UPLOAD_MAX_SIZE
             for attachment in self._valid_attachments()
             if isinstance(attachment.content, bytes)
-        )
-        if attachment_bytes > WEBHOOK_FILE_UPLOAD_MAX_SIZE:
+        ):
             raise ValueError(
-                "Webhook file uploads cannot exceed "
+                "Each file uploaded by a Webhook cannot exceed "
                 f"{WEBHOOK_FILE_UPLOAD_MAX_SIZE // (1024 * 1024)} MiB"
             )
 
