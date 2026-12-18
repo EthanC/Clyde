@@ -62,6 +62,7 @@ from clyde.constants import (
     MENU_ACTION_ITEM_DESCRIPTION_MAX_LENGTH,
     MENU_ACTION_ITEM_LABEL_MAX_LENGTH,
     MENU_ACTION_ITEM_URL_MAX_LENGTH,
+    MESSAGE_ACTION_ROW_MAX_COUNT,
     MESSAGE_CONTENT_MAX_LENGTH,
     MESSAGE_EMBED_TEXT_MAX_LENGTH,
     MESSAGE_TEXT_DISPLAY_CONTENT_MAX_LENGTH,
@@ -570,6 +571,43 @@ def test_limit_measures_media_alt_text_as_sent() -> None:
 
     with pytest.raises(ValueError, match="Webhook components is invalid"):
         _media_gallery(f" {_text(MEDIA_GALLERY_ITEM_DESCRIPTION_MAX_LENGTH)}").execute()
+
+
+def _action_rows(count: int) -> list[Any]:
+    """Return a number of Action Rows, each containing a Link Button."""
+    return [ActionRow(components=[_button()]) for _ in range(count)]
+
+
+def test_limit_legacy_action_rows() -> None:
+    """
+    A test-case to validate that Discord accepts the maximum number of Action Rows in a
+    message without the IS_COMPONENTS_V2 flag, and that exceeding it is rejected before
+    execution.
+    """
+    res: Response = _message(
+        components=_action_rows(MESSAGE_ACTION_ROW_MAX_COUNT)
+    ).execute()
+
+    assert isinstance(res, Response) and res.ok
+
+    with pytest.raises(ValueError, match="without the IS_COMPONENTS_V2 flag"):
+        _message(components=_action_rows(MESSAGE_ACTION_ROW_MAX_COUNT + 1)).execute()
+
+
+def test_limit_legacy_action_rows_edit() -> None:
+    """
+    A test-case to validate that the Action Row limit does not apply when editing a
+    message, as an edited message keeps its IS_COMPONENTS_V2 flag.
+    """
+    components: list[Any] = _action_rows(MESSAGE_ACTION_ROW_MAX_COUNT + 1)
+
+    message_id: str = _components(*components).set_wait(True).execute().json()["id"]
+    res: Response = Webhook(url=STRING_URL_WEBHOOK, components=components).edit_message(
+        message_id
+    )
+
+    assert isinstance(res, Response) and res.ok
+    assert len(res.json()["components"]) == MESSAGE_ACTION_ROW_MAX_COUNT + 1
 
 
 def test_limit_poll_duration_minimum() -> None:

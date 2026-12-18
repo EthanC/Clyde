@@ -42,6 +42,7 @@ from clyde.constants import (
     ATTACHMENT_DESCRIPTION_MAX_LENGTH,
     ATTACHMENT_TITLE_MAX_LENGTH,
     AUDIT_LOG_REASON_MAX_LENGTH,
+    MESSAGE_ACTION_ROW_MAX_COUNT,
     MESSAGE_COMPONENT_MAX_COUNT,
     MESSAGE_CONTENT_MAX_LENGTH,
     MESSAGE_EMBED_MAX_COUNT,
@@ -1598,10 +1599,22 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
                 raise ValueError(f"Webhook {name} is invalid: {error}") from error
 
     def _validate_components(self: Self, edit: bool) -> None:
-        """Validate fields that cannot accompany Components."""
+        """Validate the Components of a message and the fields that cannot accompany them."""
         if not (
             isinstance(self.flags, int) and self.flags & MessageFlags.IS_COMPONENTS_V2
         ):
+            # An edited message keeps its IS_COMPONENTS_V2 flag, so only a new message
+            # is known to use legacy Components.
+            if (
+                not edit
+                and isinstance(self.components, list)
+                and len(self.components) > MESSAGE_ACTION_ROW_MAX_COUNT
+            ):
+                raise ValueError(
+                    f"Webhook messages cannot contain more than {MESSAGE_ACTION_ROW_MAX_COUNT:,} "
+                    "Action Rows without the IS_COMPONENTS_V2 flag"
+                )
+
             return
 
         components: list[TopLevelComponent] = (

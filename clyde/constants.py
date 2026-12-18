@@ -58,6 +58,14 @@ Maximum total number of Components allowed in a Components V2 message.
 https://docs.discord.com/developers/change-log#raised-component-limits
 """
 
+MESSAGE_ACTION_ROW_MAX_COUNT: Final[int] = 5
+"""
+Maximum number of top-level Action Rows allowed in a message that does not use
+Components V2.
+
+https://docs.discord.com/developers/components/reference#legacy-message-component-behavior
+"""
+
 MESSAGE_TEXT_DISPLAY_CONTENT_MAX_LENGTH: Final[int] = 4000
 """
 Maximum number of characters allowed across every Text Display in a message.
