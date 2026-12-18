@@ -1666,6 +1666,14 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
             for nested_component in _iter_components(self.components):
                 if isinstance(nested_component, OverflowMenu):
                     nested_component._validate_item_count(nested_component.groups)
+                elif isinstance(nested_component, LinkButton):
+                    label: UnsetType | str = nested_component.label
+
+                    # Discord trims surrounding whitespace from a label
+                    if not (isinstance(label, str) and label.strip()) and isinstance(
+                        nested_component.emoji, UnsetType
+                    ):
+                        raise ValueError("Link Buttons require a label or an emoji")
 
                 component_id: UnsetType | int = nested_component.id
 

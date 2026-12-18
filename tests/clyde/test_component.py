@@ -230,7 +230,6 @@ def test_component_link_button_emoji_validate() -> None:
     assert isinstance(res, Response) and res.ok
 
 
-@pytest.mark.xfail
 def test_component_link_button_empty() -> None:
     """
     A test-case to validate the failure to execute a Webhook with a Link Button Component
@@ -241,10 +240,17 @@ def test_component_link_button_empty() -> None:
 
     webhook.add_component(ActionRow(components=[LinkButton(url=STRING_URL_GITHUB)]))
 
-    res: Response = webhook.execute()
-
     # Webhook execution is expected to fail due to no label or emoji within Link Button
-    assert isinstance(res, Response) and res.ok
+    with pytest.raises(ValueError, match="require a label or an emoji"):
+        webhook.execute()
+
+    # A label of only whitespace is not a label
+    webhook = Webhook(url=STRING_URL_WEBHOOK).add_component(
+        ActionRow(components=[LinkButton(label="   ", url=STRING_URL_GITHUB)])
+    )
+
+    with pytest.raises(ValueError, match="require a label or an emoji"):
+        webhook.execute()
 
 
 def test_component_collapsible() -> None:
