@@ -16,6 +16,10 @@ from clyde import (
     EmbedThumbnail,
     Webhook,
 )
+from clyde.constants import (
+    EMBED_IMAGE_DESCRIPTION_MAX_LENGTH,
+    EMBED_THUMBNAIL_DESCRIPTION_MAX_LENGTH,
+)
 
 from .constants import (
     FLOAT_TEST_DELAY,
@@ -88,6 +92,37 @@ def test_embed() -> None:
     res: Response = webhook.execute()
 
     assert isinstance(res, Response) and res.ok
+
+
+def test_embed_image_description() -> None:
+    """
+    A test-case to validate that Discord accepts and returns the description (alt text)
+    of an Embed Image and an Embed Thumbnail, up to the maximum length.
+    """
+    webhook: Webhook = Webhook(url=STRING_URL_WEBHOOK).set_wait(True)
+    image: EmbedImage = EmbedImage(url=STRING_URL_IMAGE_1, description=STRING_SHORT)
+    thumbnail: EmbedThumbnail = EmbedThumbnail(url=STRING_URL_ICON_1)
+    image_limit: str = "x" * EMBED_IMAGE_DESCRIPTION_MAX_LENGTH
+    thumbnail_limit: str = "x" * EMBED_THUMBNAIL_DESCRIPTION_MAX_LENGTH
+    embed: Embed = Embed(image=image, thumbnail=thumbnail)
+
+    assert image.set_description(image_limit) is image
+    assert thumbnail.set_description(thumbnail_limit) is thumbnail
+    embed.add_image(EmbedImage(url=STRING_URL_IMAGE_2, description=STRING_SHORT))
+    webhook.add_embed(embed)
+
+    res: Response = webhook.execute()
+    response_embeds: list[dict[str, Any]] = res.json()["embeds"]
+
+    assert isinstance(res, Response) and res.ok
+    assert response_embeds[0]["image"]["description"] == image_limit
+    assert response_embeds[0]["thumbnail"]["description"] == thumbnail_limit
+    assert response_embeds[1]["image"]["description"] == STRING_SHORT
+
+    assert image.remove_description() is image
+    assert image.description is UNSET
+    assert thumbnail.remove_description() is thumbnail
+    assert thumbnail.description is UNSET
 
 
 def test_embed_image_gallery() -> None:

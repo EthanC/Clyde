@@ -8,7 +8,11 @@ from typing import Annotated, Any, Final, Self, cast
 import msgspec
 from msgspec import UNSET, Meta, Struct, UnsetType
 
-from clyde.constants import EMBED_IMAGE_MAX_COUNT
+from clyde.constants import (
+    EMBED_IMAGE_DESCRIPTION_MAX_LENGTH,
+    EMBED_IMAGE_MAX_COUNT,
+    EMBED_THUMBNAIL_DESCRIPTION_MAX_LENGTH,
+)
 
 _ADDITIONAL_IMAGES_KEY: Final[str] = "_clyde_additional_images"
 
@@ -82,10 +86,18 @@ class EmbedImage(Struct, kw_only=True):
 
     Attributes:
         url (str): Source URL of image (only supports HTTP(S) and Attachments).
+
+        description (str | None): Description (alt text) for the image; max 4096
+            characters.
     """
 
     url: str = msgspec.field()
     """Source URL of image (only supports HTTP(S) and Attachments)."""
+
+    description: (
+        UnsetType | Annotated[str, Meta(max_length=EMBED_IMAGE_DESCRIPTION_MAX_LENGTH)]
+    ) = msgspec.field(default=UNSET)
+    """Description (alt text) for the image; max 4096 characters."""
 
     def set_url(self: Self, url: str) -> "EmbedImage":
         """
@@ -101,6 +113,32 @@ class EmbedImage(Struct, kw_only=True):
 
         return self
 
+    def set_description(self: Self, description: str) -> "EmbedImage":
+        """
+        Set the description (alt text) of the Embed Image instance.
+
+        Arguments:
+            description (str): Description (alt text) for the image; max 4096
+                characters.
+
+        Returns:
+            self (EmbedImage): The modified Embed Image instance.
+        """
+        self.description = description
+
+        return self
+
+    def remove_description(self: Self) -> "EmbedImage":
+        """
+        Remove the description (alt text) from the Embed Image instance.
+
+        Returns:
+            self (EmbedImage): The modified Embed Image instance.
+        """
+        self.description = UNSET
+
+        return self
+
 
 class EmbedThumbnail(Struct, kw_only=True):
     """
@@ -110,10 +148,19 @@ class EmbedThumbnail(Struct, kw_only=True):
 
     Attributes:
         url (str): Source URL of Thumbnail (only supports HTTP(S) and Attachments).
+
+        description (str | None): Description (alt text) for the Thumbnail; max 4096
+            characters.
     """
 
     url: str = msgspec.field()
     """Source URL of Thumbnail (only supports HTTP(S) and Attachments)."""
+
+    description: (
+        UnsetType
+        | Annotated[str, Meta(max_length=EMBED_THUMBNAIL_DESCRIPTION_MAX_LENGTH)]
+    ) = msgspec.field(default=UNSET)
+    """Description (alt text) for the Thumbnail; max 4096 characters."""
 
     def set_url(self: Self, url: str) -> "EmbedThumbnail":
         """
@@ -126,6 +173,32 @@ class EmbedThumbnail(Struct, kw_only=True):
             self (EmbedThumbnail): The modified Embed Thumbnail instance.
         """
         self.url = url
+
+        return self
+
+    def set_description(self: Self, description: str) -> "EmbedThumbnail":
+        """
+        Set the description (alt text) of the Embed Thumbnail instance.
+
+        Arguments:
+            description (str): Description (alt text) for the Thumbnail; max 4096
+                characters.
+
+        Returns:
+            self (EmbedThumbnail): The modified Embed Thumbnail instance.
+        """
+        self.description = description
+
+        return self
+
+    def remove_description(self: Self) -> "EmbedThumbnail":
+        """
+        Remove the description (alt text) from the Embed Thumbnail instance.
+
+        Returns:
+            self (EmbedThumbnail): The modified Embed Thumbnail instance.
+        """
+        self.description = UNSET
 
         return self
 

@@ -5,6 +5,20 @@ from typing import Final
 EMBED_IMAGE_MAX_COUNT: Final[int] = 4
 """Maximum number of images allowed in an Embed image gallery."""
 
+EMBED_IMAGE_DESCRIPTION_MAX_LENGTH: Final[int] = 4096
+"""
+Maximum number of characters allowed in an Embed Image description.
+
+https://docs.discord.com/developers/resources/message#embed-object-embed-image-structure
+"""
+
+EMBED_THUMBNAIL_DESCRIPTION_MAX_LENGTH: Final[int] = 4096
+"""
+Maximum number of characters allowed in an Embed Thumbnail description.
+
+https://docs.discord.com/developers/resources/message#embed-object-embed-image-structure
+"""
+
 ATTACHMENT_DESCRIPTION_MAX_LENGTH: Final[int] = 1024
 """
 Maximum number of characters allowed in an Attachment description.
