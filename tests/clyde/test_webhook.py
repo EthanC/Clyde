@@ -13,6 +13,8 @@ from clyde import (
     UNSET,
     AllowedMentions,
     AllowedMentionTypes,
+    AnsiBackgroundColors,
+    AnsiColors,
     Attachment,
     Embed,
     GuildNavigationTypes,
@@ -37,6 +39,7 @@ from .constants import (
     FLOAT_TEST_DELAY,
     FLOAT_TIMESTAMP,
     INT_TIMESTAMP,
+    STRING_COLOR_WHITE,
     STRING_EMPTY,
     STRING_EXTRA_LONG,
     STRING_EXTRA_SHORT,
@@ -53,6 +56,7 @@ from .constants import (
     STRING_URL_GITHUB,
     STRING_URL_ICON_1,
     STRING_URL_WEBHOOK,
+    STRING_WORD,
 )
 
 
@@ -1121,6 +1125,53 @@ def test_webhook_markdown() -> None:
     res: Response = webhook.execute()
 
     assert isinstance(res, Response) and res.ok
+
+
+def test_webhook_ansi() -> None:
+    """
+    A test-case to validate that Discord accepts and returns a code block with
+    ANSI formatting unchanged.
+    """
+    webhook: Webhook = Webhook(url=STRING_URL_WEBHOOK).set_wait(True)
+
+    lines: list[str] = []
+
+    for color in AnsiColors:
+        lines.append(Markdown.ansi(color.name, color=color))
+
+    for background in AnsiBackgroundColors:
+        lines.append(Markdown.ansi(background.name, background=background))
+
+    lines.append(Markdown.ansi(STRING_EXTRA_SHORT, bold=True))
+    lines.append(Markdown.ansi(STRING_EXTRA_SHORT, underline=True))
+    lines.append(
+        Markdown.ansi(
+            STRING_EXTRA_SHORT,
+            color=AnsiColors.WHITE,
+            background=AnsiBackgroundColors.BLUE,
+            bold=True,
+            underline=True,
+        )
+    )
+    lines.append(Markdown.ansi(STRING_EXTRA_SHORT, color=STRING_COLOR_WHITE))
+    lines.append(
+        Markdown.ansi(STRING_EXTRA_SHORT, color=0x5865F2, bold=True, underline=True)
+    )
+    lines.append(
+        Markdown.ansi(STRING_WORD, color=AnsiColors.RED)
+        + " "
+        + Markdown.ansi(STRING_WORD, color=AnsiColors.GREEN)
+    )
+
+    content: str = Markdown.code_block("\n".join(lines), "ansi")
+
+    webhook.set_content(content)
+
+    res: Response = webhook.execute()
+    message: dict = res.json()
+
+    assert isinstance(res, Response) and res.ok
+    assert message["content"] == content
 
 
 def test_webhook_mentions() -> None:

@@ -2,7 +2,7 @@ from typing import cast
 
 import pytest
 
-from clyde import GuildNavigationTypes, Markdown
+from clyde import AnsiBackgroundColors, AnsiColors, GuildNavigationTypes, Markdown
 
 
 def test_bulleted_list_indentation() -> None:
@@ -160,3 +160,107 @@ def test_guild_navigation() -> None:
 
     with pytest.raises(ValueError, match="requires GuildNavigationTypes.LINKED_ROLES"):
         Markdown.guild_navigation(GuildNavigationTypes.GUIDE, 1234567890)
+
+
+def test_ansi_colors() -> None:
+    """Map every ANSI text and background color to its code."""
+    names: list[str] = [
+        "BLACK",
+        "RED",
+        "GREEN",
+        "YELLOW",
+        "BLUE",
+        "PINK",
+        "CYAN",
+        "WHITE",
+    ]
+
+    assert [color.name for color in AnsiColors] == names
+    assert [color.value for color in AnsiColors] == [
+        str(code) for code in range(30, 38)
+    ]
+    assert [color.name for color in AnsiBackgroundColors] == names
+    assert [color.value for color in AnsiBackgroundColors] == [
+        str(code) for code in range(40, 48)
+    ]
+
+
+def test_ansi() -> None:
+    """Format content with each ANSI option alone and with all of them combined."""
+    assert Markdown.ansi("Clyde") == "Clyde"
+    assert Markdown.ansi("Clyde", bold=True) == "\u001b[1mClyde\u001b[0m"
+    assert Markdown.ansi("Clyde", underline=True) == "\u001b[4mClyde\u001b[0m"
+    assert Markdown.ansi("Clyde", color=AnsiColors.RED) == "\u001b[31mClyde\u001b[0m"
+    assert (
+        Markdown.ansi("Clyde", background=AnsiBackgroundColors.BLUE)
+        == "\u001b[44mClyde\u001b[0m"
+    )
+    assert (
+        Markdown.ansi(
+            "Clyde",
+            color=AnsiColors.GREEN,
+            background=AnsiBackgroundColors.BLACK,
+            bold=True,
+            underline=True,
+        )
+        == "\u001b[1;4;40;32mClyde\u001b[0m"
+    )
+
+    for color in AnsiColors:
+        assert (
+            Markdown.ansi("Clyde", color=color)
+            == f"\u001b[{color.value}mClyde\u001b[0m"
+        )
+
+    for background in AnsiBackgroundColors:
+        assert (
+            Markdown.ansi("Clyde", background=background)
+            == f"\u001b[{background.value}mClyde\u001b[0m"
+        )
+
+
+def test_ansi_rgb() -> None:
+    """Format content with an RGB text color given as a hex string or integer."""
+    expected: str = "\u001b[38;2;124;134;255mClyde\u001b[0m"
+
+    assert Markdown.ansi("Clyde", color="#7C86FF") == expected
+    assert Markdown.ansi("Clyde", color="7c86ff") == expected
+    assert Markdown.ansi("Clyde", color=0x7C86FF) == expected
+    assert Markdown.ansi("Clyde", color=0x000000) == "\u001b[38;2;0;0;0mClyde\u001b[0m"
+    assert (
+        Markdown.ansi("Clyde", color=0xFFFFFF)
+        == "\u001b[38;2;255;255;255mClyde\u001b[0m"
+    )
+    assert (
+        Markdown.ansi(
+            "Clyde",
+            color="#7C86FF",
+            background=AnsiBackgroundColors.BLACK,
+            bold=True,
+            underline=True,
+        )
+        == "\u001b[1;4;40;38;2;124;134;255mClyde\u001b[0m"
+    )
+
+    with pytest.raises(ValueError, match="between 0x000000 and 0xFFFFFF"):
+        Markdown.ansi("Clyde", color=-1)
+
+    with pytest.raises(ValueError, match="between 0x000000 and 0xFFFFFF"):
+        Markdown.ansi("Clyde", color=0x1000000)
+
+    with pytest.raises(ValueError, match="between 0x000000 and 0xFFFFFF"):
+        Markdown.ansi("Clyde", color="#1000000")
+
+    with pytest.raises(ValueError):
+        Markdown.ansi("Clyde", color="red")
+
+
+def test_code_block() -> None:
+    """Format content as a code block with and without syntax highlighting."""
+    content: str = Markdown.ansi("Clyde", color=AnsiColors.CYAN)
+
+    assert Markdown.code_block("Clyde") == "```\nClyde\n```"
+    assert Markdown.code_block("Clyde", "python") == "```python\nClyde\n```"
+    assert (
+        Markdown.code_block(content, "ansi") == "```ansi\n\u001b[36mClyde\u001b[0m\n```"
+    )

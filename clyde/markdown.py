@@ -4,9 +4,11 @@ from collections.abc import Sequence
 from enum import StrEnum
 
 from clyde.constants import (
+    MARKDOWN_ANSI_COLOR_MAX_VALUE,
     MARKDOWN_BULLETED_LIST_MAX_INDENT,
     MARKDOWN_NUMBERED_LIST_MAX_INDENT,
 )
+from clyde.validation import Validation
 
 
 class GuildNavigationTypes(StrEnum):
@@ -38,6 +40,110 @@ class GuildNavigationTypes(StrEnum):
 
     LINKED_ROLES = "linked-roles"
     """Linked Roles tab, or a specific linked role."""
+
+
+class AnsiColors(StrEnum):
+    """
+    Define the available ANSI text colors of a Discord code block.
+
+    ANSI text colors apply to text inside a code block highlighted as ``ansi``. Each
+    name describes the color that Discord renders.
+
+    https://gist.github.com/kkrypt0nn/a02506f3712ff2d1c8ca7c9e0aed7c06
+
+    Attributes:
+        BLACK (str): Black text.
+
+        RED (str): Red text.
+
+        GREEN (str): Green text.
+
+        YELLOW (str): Yellow text.
+
+        BLUE (str): Blue text.
+
+        PINK (str): Pink text.
+
+        CYAN (str): Cyan text.
+
+        WHITE (str): White text.
+    """
+
+    BLACK = "30"
+    """Black text."""
+
+    RED = "31"
+    """Red text."""
+
+    GREEN = "32"
+    """Green text."""
+
+    YELLOW = "33"
+    """Yellow text."""
+
+    BLUE = "34"
+    """Blue text."""
+
+    PINK = "35"
+    """Pink text."""
+
+    CYAN = "36"
+    """Cyan text."""
+
+    WHITE = "37"
+    """White text."""
+
+
+class AnsiBackgroundColors(StrEnum):
+    """
+    Define the available ANSI background colors of a Discord code block.
+
+    ANSI background colors apply behind text inside a code block highlighted as
+    ``ansi``. Each name describes the color that Discord renders.
+
+    https://gist.github.com/kkrypt0nn/a02506f3712ff2d1c8ca7c9e0aed7c06
+
+    Attributes:
+        BLACK (str): Black background.
+
+        RED (str): Red background.
+
+        GREEN (str): Green background.
+
+        YELLOW (str): Yellow background.
+
+        BLUE (str): Blue background.
+
+        PINK (str): Pink background.
+
+        CYAN (str): Cyan background.
+
+        WHITE (str): White background.
+    """
+
+    BLACK = "40"
+    """Black background."""
+
+    RED = "41"
+    """Red background."""
+
+    GREEN = "42"
+    """Green background."""
+
+    YELLOW = "43"
+    """Yellow background."""
+
+    BLUE = "44"
+    """Blue background."""
+
+    PINK = "45"
+    """Pink background."""
+
+    CYAN = "46"
+    """Cyan background."""
+
+    WHITE = "47"
+    """White background."""
 
 
 class Markdown:
@@ -128,7 +234,8 @@ class Markdown:
 
         Arguments:
             content (str): The content to format.
-            highlight (str | None): The language for syntax highlighting.
+            highlight (str | None): The language for syntax highlighting. Use ``ansi``
+                to render content formatted by ``Markdown.ansi``.
 
         Returns:
             content (str): Content formatted as a code block.
@@ -137,6 +244,70 @@ class Markdown:
             highlight = ""
 
         return f"```{highlight}\n{content}\n```"
+
+    @staticmethod
+    def ansi(
+        content: str,
+        *,
+        color: AnsiColors | str | int | None = None,
+        background: AnsiBackgroundColors | None = None,
+        bold: bool = False,
+        underline: bool = False,
+    ) -> str:
+        """
+        Format the provided content with ANSI colors and styles.
+
+        ANSI formatting renders only inside a code block highlighted as ``ansi``, such
+        as one from ``Markdown.code_block(content, "ansi")``. All formatting is reset
+        after the content, so place formatted content side by side instead of nesting
+        it.
+
+        https://gist.github.com/kkrypt0nn/a02506f3712ff2d1c8ca7c9e0aed7c06
+
+        Arguments:
+            content (str): The content to format.
+
+            color (AnsiColors | str | int | None): The color of the text, as an ANSI
+                text color or an RGB color code from 0x000000 to 0xFFFFFF.
+
+            background (AnsiBackgroundColors | None): The color behind the text.
+
+            bold (bool): Whether to make the text bold. Default is False.
+
+            underline (bool): Whether to underline the text. Default is False.
+
+        Returns:
+            content (str): Content formatted with ANSI colors and styles, or the
+                content unchanged if no formatting was requested.
+
+        Raises:
+            ValueError: The RGB color code is not from 0x000000 to 0xFFFFFF.
+        """
+        codes: list[str] = []
+
+        if bold:
+            codes.append("1")
+
+        if underline:
+            codes.append("4")
+
+        if background is not None:
+            codes.append(background)
+
+        if isinstance(color, AnsiColors):
+            codes.append(color)
+        elif color is not None:
+            rgb: int = Validation.convert_color(color)
+
+            if not 0 <= rgb <= MARKDOWN_ANSI_COLOR_MAX_VALUE:
+                raise ValueError("ANSI color must be between 0x000000 and 0xFFFFFF")
+
+            codes.append(f"38;2;{rgb >> 16};{rgb >> 8 & 0xFF};{rgb & 0xFF}")
+
+        if not codes:
+            return content
+
+        return f"\u001b[{';'.join(codes)}m{content}\u001b[0m"
 
     @staticmethod
     def spoiler(content: str) -> str:

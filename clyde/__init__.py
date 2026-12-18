@@ -22,7 +22,12 @@ from clyde.embed import (
     EmbedThumbnail,
 )
 from clyde.emoji import Emoji
-from clyde.markdown import GuildNavigationTypes, Markdown
+from clyde.markdown import (
+    AnsiBackgroundColors,
+    AnsiColors,
+    GuildNavigationTypes,
+    Markdown,
+)
 from clyde.message import Message
 from clyde.poll import Poll, PollAnswer, PollMediaAnswer, PollMediaQuestion
 from clyde.timestamp import Timestamp, TimestampStyles
@@ -46,6 +51,8 @@ __all__: list[str] = [
     "EmbedImage",
     "EmbedThumbnail",
     "Emoji",
+    "AnsiBackgroundColors",
+    "AnsiColors",
     "GuildNavigationTypes",
     "Markdown",
     "Message",

@@ -369,3 +369,10 @@ MARKDOWN_BULLETED_LIST_MAX_INDENT: Final[int] = 10
 
 MARKDOWN_NUMBERED_LIST_MAX_INDENT: Final[int] = 11
 """Maximum indentation level Discord renders in a numbered list."""
+
+MARKDOWN_ANSI_COLOR_MAX_VALUE: Final[int] = 0xFFFFFF
+"""
+Maximum value allowed for the RGB color code of ANSI text.
+
+https://gist.github.com/kkrypt0nn/a02506f3712ff2d1c8ca7c9e0aed7c06
+"""
