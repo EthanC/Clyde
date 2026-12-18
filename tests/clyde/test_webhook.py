@@ -24,7 +24,7 @@ from clyde import (
     Timestamp,
     Webhook,
 )
-from clyde.components import TextDisplay
+from clyde.components import File, TextDisplay, UnfurledMediaItem
 from clyde.constants import WEBHOOK_FILE_UPLOAD_MAX_SIZE
 from clyde.webhook import MessageFlags
 
@@ -595,6 +595,46 @@ def test_webhook_edit_message_components() -> None:
     assert len(edited_data["components"]) == 1
     assert edited_data["components"][0]["type"] == 10
     assert edited_data["components"][0]["content"] == STRING_MEDIUM
+
+
+def test_webhook_edit_message_component_attachments() -> None:
+    """Validate referencing retained and new Attachments from Components in an edit."""
+    webhook: Webhook = Webhook(url=STRING_URL_WEBHOOK, content=STRING_SHORT)
+    webhook.set_wait(True)
+    webhook.add_attachment("original.txt", b"original")
+    created: Response = webhook.execute()
+    created_data: dict = created.json()
+    message_id: str = created_data["id"]
+    attachment_id: str = created_data["attachments"][0]["id"]
+
+    editor: Webhook = Webhook(url=STRING_URL_WEBHOOK, content=None, embeds=None)
+    editor.retain_attachment(attachment_id)
+    editor.retain_attachment(attachment_id, filename="original.txt")
+    editor.add_attachment("new.txt", b"new")
+    editor.add_component(
+        [
+            File(file=UnfurledMediaItem(url="attachment://original.txt")),
+            File(file=UnfurledMediaItem(url="attachment://new.txt")),
+        ]
+    )
+
+    assert msgspec.to_builtins(editor._attachment_manifest) == [
+        {"id": attachment_id, "filename": "original.txt"}
+    ]
+
+    edited: Response = editor.edit_message(message_id)
+    edited_data: dict = edited.json()
+    edited_components: list[dict] = edited_data["components"]
+
+    assert isinstance(edited, Response) and edited.ok
+    assert edited_data["id"] == message_id
+    assert edited_data["flags"] & MessageFlags.IS_COMPONENTS_V2
+    assert [component["type"] for component in edited_components] == [13, 13]
+    assert [component["name"] for component in edited_components] == [
+        "original.txt",
+        "new.txt",
+    ]
+    assert edited_components[0]["file"]["attachment_id"] == attachment_id
 
 
 def test_webhook_execute_requires_message() -> None:

@@ -107,7 +107,7 @@ class _AttachmentRequest(Struct, kw_only=True):
     """Existing Attachment ID or numeric placeholder for a new upload."""
 
     filename: UnsetType | str = msgspec.field(default=UNSET)
-    """Name of a newly uploaded file."""
+    """Name of a newly uploaded file, or the current name of a retained Attachment."""
 
     description: (
         UnsetType | Annotated[str, Meta(max_length=ATTACHMENT_DESCRIPTION_MAX_LENGTH)]
@@ -824,8 +824,9 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
         Fields left as ``UNSET`` remain unchanged. Use ``None`` for nullable fields and
         empty lists for arrays to clear existing values.
         When adding Components to a legacy message, explicitly clear its existing
-        content and Embeds as required by Discord. Existing Attachments may remain
-        when retained and referenced by a compatible Component.
+        content and Embeds as required by Discord. A Component can reference an
+        existing Attachment using the ``attachment://<filename>`` syntax. When the
+        Attachment is kept with ``retain_attachment``, also pass its ``filename``.
         Before uploading files, call ``retain_attachment`` for every existing file that
         should remain, or call ``clear_attachments`` before adding replacement files.
 
@@ -863,8 +864,9 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
         Fields left as ``UNSET`` remain unchanged. Use ``None`` for nullable fields and
         empty lists for arrays to clear existing values.
         When adding Components to a legacy message, explicitly clear its existing
-        content and Embeds as required by Discord. Existing Attachments may remain
-        when retained and referenced by a compatible Component.
+        content and Embeds as required by Discord. A Component can reference an
+        existing Attachment using the ``attachment://<filename>`` syntax. When the
+        Attachment is kept with ``retain_attachment``, also pass its ``filename``.
         Before uploading files, call ``retain_attachment`` for every existing file that
         should remain, or call ``clear_attachments`` before adding replacement files.
 
@@ -1157,6 +1159,7 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
         self: Self,
         attachment_id: str,
         *,
+        filename: UnsetType | str = UNSET,
         description: UnsetType | str = UNSET,
         spoiler: UnsetType | bool = UNSET,
     ) -> "Webhook":
@@ -1164,10 +1167,16 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
         Retain an existing Attachment when editing a message.
 
         Discord treats an edit request's Attachment list as the complete set to keep.
-        Call this method for every existing Attachment that should remain.
+        Call this method for every existing Attachment that should remain. Pass
+        ``filename`` when a Component references the Attachment, otherwise Discord
+        rejects the reference.
 
         Arguments:
             attachment_id (str): ID of an existing Attachment.
+
+            filename (str): Current name of the existing Attachment, required for a
+                Component to reference it using the ``attachment://<filename>``
+                syntax. Discord rejects a name that differs from the Attachment's.
 
             description (str): Updated description or alt text.
 
@@ -1194,7 +1203,10 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
         ]
         self._attachment_manifest.append(
             _AttachmentRequest(
-                id=attachment_id, description=description, is_spoiler=spoiler
+                id=attachment_id,
+                filename=filename,
+                description=description,
+                is_spoiler=spoiler,
             )
         )
 
