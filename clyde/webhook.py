@@ -198,6 +198,9 @@ class AllowedMentions(Struct, kw_only=True):
         """
         Add an Allowed Mention Type to parse from the content.
 
+        Discord does not allow a type of mention to be parsed while its IDs are listed,
+        so a type whose users or roles are already listed is not added.
+
         Arguments:
             parse (AllowedMentionTypes | list[AllowedMentionTypes]): An Allowed Mention
                 Type or list of Allowed Mention Types to add.
@@ -205,22 +208,40 @@ class AllowedMentions(Struct, kw_only=True):
         Returns:
             self (AllowedMentions): The modified Allowed Mentions instance.
         """
-        if parse == AllowedMentionTypes.USER_MENTIONS and self.users:
-            # No need for USER_MENTIONS if we already have users
+        if isinstance(parse, list):
+            parse = [entry for entry in parse if not self._has_ids(entry)]
+        elif self._has_ids(parse):
+            # No need to parse a type of mention if we already list its IDs
             return self
-        elif parse == AllowedMentionTypes.ROLE_MENTIONS and self.roles:
-            # No need for ROLE_MENTIONS if we already have roles
-            return self
+        else:
+            parse = [parse]
 
         if isinstance(self.parse, UnsetType):
             self.parse = []
 
-        if isinstance(parse, list):
-            self.parse.extend(parse)
-        else:
-            self.parse.append(parse)
+        self.parse.extend(parse)
 
         return self
+
+    def _has_ids(self: Self, parse: AllowedMentionTypes) -> bool:
+        """Return whether IDs are listed for an Allowed Mention Type."""
+        if parse == AllowedMentionTypes.USER_MENTIONS:
+            return bool(self.users)
+        elif parse == AllowedMentionTypes.ROLE_MENTIONS:
+            return bool(self.roles)
+
+        return False
+
+    def _validate(self: Self) -> None:
+        """Validate that no Allowed Mention Type is parsed alongside a list of its IDs."""
+        if not isinstance(self.parse, list):
+            return
+
+        for parse in self.parse:
+            if self._has_ids(parse):
+                raise ValueError(
+                    f'Allowed Mentions cannot parse "{parse.value}" and list {parse.value} to mention at the same time'
+                )
 
     def remove_parse(
         self: Self, parse: AllowedMentionTypes | list[AllowedMentionTypes] | int
@@ -1508,6 +1529,9 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
     def _validate(self: Self, edit: bool = False) -> None:
         """Convert applicable data types and validate the Webhook prior to serialization."""
         self._sync_component_owners()
+
+        if isinstance(self.allowed_mentions, AllowedMentions):
+            self.allowed_mentions._validate()
 
         attachment_bytes: int = sum(
             len(attachment.content)

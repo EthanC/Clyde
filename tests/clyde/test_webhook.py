@@ -1194,6 +1194,61 @@ def test_webhook_timestamp() -> None:
     assert res.json()["content"] == content
 
 
+def test_webhook_allowed_mentions_exclusive() -> None:
+    """
+    A test-case to validate that a type of mention cannot be parsed while its IDs are
+    listed, which Discord rejects.
+    """
+    users: AllowedMentions = AllowedMentions(users=[STRING_ID_USER])
+    roles: AllowedMentions = AllowedMentions(roles=[STRING_ID_ROLE])
+
+    assert users.add_parse(list(AllowedMentionTypes)) is users
+    assert users.parse == [
+        AllowedMentionTypes.ROLE_MENTIONS,
+        AllowedMentionTypes.EVERYONE_MENTIONS,
+    ]
+    assert roles.add_parse([AllowedMentionTypes.ROLE_MENTIONS]) is roles
+    assert roles.parse == []
+
+    for mentions in (
+        users,
+        roles,
+        # Discord allows a parsed type alongside an empty list of its IDs
+        AllowedMentions(parse=[AllowedMentionTypes.USER_MENTIONS], users=[]),
+    ):
+        res: Response = (
+            Webhook(url=STRING_URL_WEBHOOK, content=STRING_SHORT)
+            .set_allowed_mentions(mentions)
+            .execute()
+        )
+
+        assert isinstance(res, Response) and res.ok
+
+    for mentions, name in (
+        (
+            AllowedMentions(
+                parse=[AllowedMentionTypes.USER_MENTIONS], users=[STRING_ID_USER]
+            ),
+            "users",
+        ),
+        (
+            AllowedMentions(
+                parse=[AllowedMentionTypes.ROLE_MENTIONS], roles=[STRING_ID_ROLE]
+            ),
+            "roles",
+        ),
+    ):
+        webhook: Webhook = Webhook(
+            url=STRING_URL_WEBHOOK, content=STRING_SHORT, allowed_mentions=mentions
+        )
+
+        with pytest.raises(ValueError, match=f'cannot parse "{name}" and list {name}'):
+            webhook.execute()
+
+        with pytest.raises(ValueError, match=f'cannot parse "{name}" and list {name}'):
+            webhook.edit_message(STRING_ID_USER)
+
+
 def test_webhook_allowed_mentions_branches() -> None:
     """Validate Allowed Mentions mutations through a live Webhook request."""
     blocked_users = AllowedMentions(users=[STRING_ID_USER])
