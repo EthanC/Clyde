@@ -51,7 +51,7 @@ Webhook(
 ```
 
 <p align="center">
-  <img src="assets/readme_example_standard.png" alt="Plain message preview">
+  <img src="docs/images/readme_example_standard.png" alt="Plain message preview">
 </p>
 
 ### Message With Components
@@ -79,7 +79,7 @@ webhook.add_component(
 ```
 
 <p align="center">
-  <img src="assets/readme_example_components.png" alt="Component message preview">
+  <img src="docs/images/readme_example_components.png" alt="Component message preview">
 </p>
 
 ### Message With an Embed
@@ -101,7 +101,7 @@ Webhook(
 ```
 
 <p align="center">
-  <img src="assets/readme_example_embed.png" alt="Embed message preview">
+  <img src="docs/images/readme_example_embed.png" alt="Embed message preview">
 </p>
 
 ## Releases

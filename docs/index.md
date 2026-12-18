@@ -45,6 +45,8 @@ Webhook(
 ).execute()
 ```
 
+![Plain message preview](images/readme_example_standard.png)
+
 ### Message With Components
 
 ```py
@@ -69,6 +71,8 @@ webhook.add_component(
 ).execute()
 ```
 
+![Component message preview](images/readme_example_components.png)
+
 ### Message With an Embed
 
 ```py
@@ -86,6 +90,8 @@ Webhook(
     ],
 ).execute()
 ```
+
+![Embed message preview](images/readme_example_embed.png)
 
 ## API Reference
 
