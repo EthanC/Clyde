@@ -10,6 +10,7 @@ from msgspec import UNSET, Meta, Struct, UnsetType
 
 from clyde.constants import (
     EMBED_AUTHOR_NAME_MAX_LENGTH,
+    EMBED_COLOR_MAX_VALUE,
     EMBED_DESCRIPTION_MAX_LENGTH,
     EMBED_FIELD_MAX_COUNT,
     EMBED_FIELD_NAME_MAX_LENGTH,
@@ -345,7 +346,8 @@ class Embed(Struct, kw_only=True, dict=True):
 
         timestamp (UnsetType | str): ISO8601 timestamp of Embed content.
 
-        color (UnsetType | str | int): Color code of the Embed.
+        color (UnsetType | str | int): Color code of the Embed, from 0x000000 to
+            0xFFFFFF.
 
         footer (UnsetType | EmbedFooter): Footer information.
 
@@ -378,8 +380,10 @@ class Embed(Struct, kw_only=True, dict=True):
     timestamp: UnsetType | str = msgspec.field(default=UNSET)
     """Timestamp of Embed content."""
 
-    color: UnsetType | str | int = msgspec.field(default=UNSET)
-    """Color code of the Embed."""
+    color: UnsetType | str | Annotated[int, Meta(ge=0, le=EMBED_COLOR_MAX_VALUE)] = (
+        msgspec.field(default=UNSET)
+    )
+    """Color code of the Embed, from 0x000000 to 0xFFFFFF."""
 
     footer: UnsetType | EmbedFooter = msgspec.field(default=UNSET)
     """Footer information."""

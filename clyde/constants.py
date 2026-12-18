@@ -99,6 +99,13 @@ Maximum number of characters allowed in an Embed description.
 https://docs.discord.com/developers/resources/message#embed-object-embed-limits
 """
 
+EMBED_COLOR_MAX_VALUE: Final[int] = 0xFFFFFF
+"""
+Maximum value allowed for the color code of an Embed.
+
+https://docs.discord.com/developers/resources/message#embed-object
+"""
+
 EMBED_FIELD_MAX_COUNT: Final[int] = 25
 """
 Maximum number of fields allowed in an Embed.
@@ -212,6 +219,13 @@ SECTION_COMPONENT_MAX_COUNT: Final[int] = 3
 Maximum number of Text Displays allowed in a Section.
 
 https://docs.discord.com/developers/components/reference#section
+"""
+
+CONTAINER_ACCENT_COLOR_MAX_VALUE: Final[int] = 0xFFFFFF
+"""
+Maximum value allowed for the accent color of a Container.
+
+https://docs.discord.com/developers/components/reference#container
 """
 
 THUMBNAIL_DESCRIPTION_MAX_LENGTH: Final[int] = 1024

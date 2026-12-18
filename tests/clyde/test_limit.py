@@ -46,7 +46,9 @@ from clyde.constants import (
     COLLAPSIBLE_ITEM_LABEL_MAX_LENGTH,
     COLLAPSIBLE_ITEM_MAX_COUNT,
     COMPONENT_ID_MAX_VALUE,
+    CONTAINER_ACCENT_COLOR_MAX_VALUE,
     EMBED_AUTHOR_NAME_MAX_LENGTH,
+    EMBED_COLOR_MAX_VALUE,
     EMBED_DESCRIPTION_MAX_LENGTH,
     EMBED_FIELD_MAX_COUNT,
     EMBED_FIELD_NAME_MAX_LENGTH,
@@ -159,6 +161,15 @@ def _components(*components: Any) -> Webhook:
     return Webhook(url=STRING_URL_WEBHOOK).add_component(list(components))
 
 
+def _container(accent_color: str | int) -> Webhook:
+    """Return a Webhook that sends a Container with the given accent color."""
+    return _components(
+        Container(
+            components=[TextDisplay(content=STRING_WORD)], accent_color=accent_color
+        )
+    )
+
+
 def _thumbnail(description: str) -> Webhook:
     """Return a Webhook that sends a Thumbnail with the given alt text."""
     return _components(
@@ -220,6 +231,11 @@ LIMITS: list[Any] = [
         EMBED_DESCRIPTION_MAX_LENGTH,
         lambda size: _embed(description=_text(size)),
         id="EMBED_DESCRIPTION_MAX_LENGTH",
+    ),
+    pytest.param(
+        EMBED_COLOR_MAX_VALUE,
+        lambda size: _embed(title=STRING_WORD, color=size),
+        id="EMBED_COLOR_MAX_VALUE",
     ),
     pytest.param(
         EMBED_FIELD_MAX_COUNT,
@@ -313,6 +329,11 @@ LIMITS: list[Any] = [
             )
         ),
         id="SECTION_COMPONENT_MAX_COUNT",
+    ),
+    pytest.param(
+        CONTAINER_ACCENT_COLOR_MAX_VALUE,
+        lambda size: _container(size),
+        id="CONTAINER_ACCENT_COLOR_MAX_VALUE",
     ),
     pytest.param(
         THUMBNAIL_DESCRIPTION_MAX_LENGTH,
@@ -489,6 +510,21 @@ def test_limit_measures_media_alt_text_as_sent() -> None:
 
     with pytest.raises(ValueError, match="Webhook components is invalid"):
         _media_gallery(f" {_text(MEDIA_GALLERY_ITEM_DESCRIPTION_MAX_LENGTH)}").execute()
+
+
+def test_limit_color_range() -> None:
+    """
+    A test-case to validate that a color outside of 0x000000 to 0xFFFFFF is rejected
+    before execution, including one given as a hexadecimal string.
+    """
+    over: str = f"#{EMBED_COLOR_MAX_VALUE + 1:X}"
+
+    for color in (-1, over):
+        with pytest.raises(ValueError, match="Webhook embeds is invalid"):
+            _embed(title=STRING_WORD, color=color).execute()
+
+        with pytest.raises(ValueError, match="Webhook components is invalid"):
+            _container(color).execute()
 
 
 def test_limit_rejects_invalid_types() -> None:

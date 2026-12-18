@@ -13,6 +13,7 @@ from clyde.components.media_gallery import MediaGallery
 from clyde.components.section import Section
 from clyde.components.seperator import Seperator
 from clyde.components.text_display import TextDisplay
+from clyde.constants import CONTAINER_ACCENT_COLOR_MAX_VALUE
 
 ContainerComponent: TypeAlias = (
     ActionRow | TextDisplay | Section | MediaGallery | Seperator | File | Collapsible
@@ -34,7 +35,8 @@ class Container(Component, kw_only=True, tag="Container"):
         components (list[ContainerComponent]): Components of the type Action Row,
             Text Display, Section, Media Gallery, Separator, File, or Collapsible.
 
-        accent_color (str | int | None): Color for the accent on the Container.
+        accent_color (str | int | None): Color for the accent on the Container, from
+            0x000000 to 0xFFFFFF.
 
         spoiler (bool | None): Whether the Container should be a spoiler (blurred).
     """
@@ -47,8 +49,12 @@ class Container(Component, kw_only=True, tag="Container"):
     )
     """Components of the type Action Row, Text Display, Section, Media Gallery, Separator, File, or Collapsible."""
 
-    accent_color: UnsetType | str | int = msgspec.field(default=UNSET)
-    """Color for the accent on the Container."""
+    accent_color: (
+        UnsetType
+        | str
+        | Annotated[int, Meta(ge=0, le=CONTAINER_ACCENT_COLOR_MAX_VALUE)]
+    ) = msgspec.field(default=UNSET)
+    """Color for the accent on the Container, from 0x000000 to 0xFFFFFF."""
 
     spoiler: UnsetType | bool = msgspec.field(default=UNSET)
     """Whether the Container should be a spoiler (blurred)."""
