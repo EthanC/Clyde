@@ -15,6 +15,7 @@ from clyde import (
     AllowedMentionTypes,
     Attachment,
     Embed,
+    GuildNavigationTypes,
     Markdown,
     Message,
     Poll,
@@ -1091,6 +1092,43 @@ def test_webhook_markdown() -> None:
     res: Response = webhook.execute()
 
     assert isinstance(res, Response) and res.ok
+
+
+def test_webhook_mentions() -> None:
+    """
+    A test-case to validate that Discord accepts every mention format without
+    notifying anyone when no Allowed Mention Types are parsed.
+    """
+    webhook: Webhook = Webhook(url=STRING_URL_WEBHOOK).set_wait(True)
+    channel_id: str = str(webhook.get().channel_id)
+
+    content: str = ""
+
+    content += Markdown.user_mention(STRING_ID_USER) + "\n"
+    content += Markdown.role_mention(STRING_ID_ROLE) + "\n"
+    content += Markdown.channel_mention(channel_id) + "\n"
+    content += Markdown.slash_command("airhorn", STRING_ID_USER) + "\n"
+    content += Markdown.guild_navigation(GuildNavigationTypes.BROWSE) + "\n"
+    content += Markdown.guild_navigation(GuildNavigationTypes.CUSTOMIZE) + "\n"
+    content += Markdown.guild_navigation(GuildNavigationTypes.GUIDE) + "\n"
+    content += Markdown.guild_navigation(GuildNavigationTypes.LINKED_ROLES) + "\n"
+    content += (
+        Markdown.guild_navigation(GuildNavigationTypes.LINKED_ROLES, STRING_ID_ROLE)
+        + "\n"
+    )
+    content += Markdown.game_profile(STRING_ID_USER)
+
+    webhook.set_content(content)
+    webhook.set_allowed_mentions(AllowedMentions(parse=[]))
+
+    res: Response = webhook.execute()
+    message: dict = res.json()
+
+    assert isinstance(res, Response) and res.ok
+    assert message["content"] == content
+    assert message["mentions"] == []
+    assert message["mention_roles"] == []
+    assert message["mention_everyone"] is False
 
 
 def test_webhook_timestamp() -> None:

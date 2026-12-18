@@ -2,7 +2,7 @@ from typing import cast
 
 import pytest
 
-from clyde import Markdown
+from clyde import GuildNavigationTypes, Markdown
 
 
 def test_bulleted_list_indentation() -> None:
@@ -115,3 +115,48 @@ def test_custom_emoji() -> None:
         Markdown.custom_emoji("clyde", "1234567890", animated=True)
         == "<a:clyde:1234567890>"
     )
+
+
+def test_mentions() -> None:
+    """Format user, role, channel, and game profile mentions."""
+    assert Markdown.user_mention("1234567890") == "<@1234567890>"
+    assert Markdown.user_mention(1234567890) == "<@1234567890>"
+    assert Markdown.role_mention("1234567890") == "<@&1234567890>"
+    assert Markdown.channel_mention("1234567890") == "<#1234567890>"
+    assert Markdown.game_profile("1234567890") == "<@$1234567890>"
+
+
+def test_slash_command() -> None:
+    """Format slash command mentions with and without subcommands."""
+    assert Markdown.slash_command("airhorn", "1234567890") == "</airhorn:1234567890>"
+    assert (
+        Markdown.slash_command("foo", 1234567890, subcommand="bar")
+        == "</foo bar:1234567890>"
+    )
+    assert (
+        Markdown.slash_command(
+            "foo", "1234567890", subcommand_group="group", subcommand="bar"
+        )
+        == "</foo group bar:1234567890>"
+    )
+
+    with pytest.raises(ValueError, match="requires a subcommand"):
+        Markdown.slash_command("foo", "1234567890", subcommand_group="group")
+
+
+def test_guild_navigation() -> None:
+    """Format Guild Navigation links for every type."""
+    assert Markdown.guild_navigation(GuildNavigationTypes.CUSTOMIZE) == "<id:customize>"
+    assert Markdown.guild_navigation(GuildNavigationTypes.BROWSE) == "<id:browse>"
+    assert Markdown.guild_navigation(GuildNavigationTypes.GUIDE) == "<id:guide>"
+    assert (
+        Markdown.guild_navigation(GuildNavigationTypes.LINKED_ROLES)
+        == "<id:linked-roles>"
+    )
+    assert (
+        Markdown.guild_navigation(GuildNavigationTypes.LINKED_ROLES, "1234567890")
+        == "<id:linked-roles:1234567890>"
+    )
+
+    with pytest.raises(ValueError, match="requires GuildNavigationTypes.LINKED_ROLES"):
+        Markdown.guild_navigation(GuildNavigationTypes.GUIDE, 1234567890)

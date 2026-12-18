@@ -1,6 +1,38 @@
 """Define the Markdown class and its associates."""
 
 from collections.abc import Sequence
+from enum import StrEnum
+
+
+class GuildNavigationTypes(StrEnum):
+    """
+    Define the available types of Discord Guild Navigation links.
+
+    Guild Navigation types link to the corresponding resource in the current server.
+
+    https://docs.discord.com/developers/reference#message-formatting-guild-navigation-types
+
+    Attributes:
+        CUSTOMIZE (str): Channels & Roles tab with Onboarding prompts.
+
+        BROWSE (str): Browse Channels tab.
+
+        GUIDE (str): Server Guide tab.
+
+        LINKED_ROLES (str): Linked Roles tab, or a specific linked role.
+    """
+
+    CUSTOMIZE = "customize"
+    """Channels & Roles tab with Onboarding prompts."""
+
+    BROWSE = "browse"
+    """Browse Channels tab."""
+
+    GUIDE = "guide"
+    """Server Guide tab."""
+
+    LINKED_ROLES = "linked-roles"
+    """Linked Roles tab, or a specific linked role."""
 
 
 class Markdown:
@@ -228,6 +260,140 @@ class Markdown:
         prefix: str = "a" if animated else ""
 
         return f"<{prefix}:{name}:{id}>"
+
+    @staticmethod
+    def user_mention(id: str | int) -> str:
+        """
+        Format a user mention for use in message text.
+
+        Whether the user is notified depends on the Allowed Mentions of the message.
+
+        https://docs.discord.com/developers/reference#message-formatting
+
+        Arguments:
+            id (str | int): The ID of the user.
+
+        Returns:
+            content (str): Content formatted as a user mention.
+        """
+        return f"<@{id}>"
+
+    @staticmethod
+    def role_mention(id: str | int) -> str:
+        """
+        Format a role mention for use in message text.
+
+        Whether the role is notified depends on the Allowed Mentions of the message.
+
+        https://docs.discord.com/developers/reference#message-formatting
+
+        Arguments:
+            id (str | int): The ID of the role.
+
+        Returns:
+            content (str): Content formatted as a role mention.
+        """
+        return f"<@&{id}>"
+
+    @staticmethod
+    def channel_mention(id: str | int) -> str:
+        """
+        Format a channel mention for use in message text.
+
+        https://docs.discord.com/developers/reference#message-formatting
+
+        Arguments:
+            id (str | int): The ID of the channel.
+
+        Returns:
+            content (str): Content formatted as a channel mention.
+        """
+        return f"<#{id}>"
+
+    @staticmethod
+    def slash_command(
+        name: str,
+        id: str | int,
+        *,
+        subcommand_group: str | None = None,
+        subcommand: str | None = None,
+    ) -> str:
+        """
+        Format a slash command mention for use in message text.
+
+        https://docs.discord.com/developers/reference#message-formatting
+
+        Arguments:
+            name (str): The name of the slash command.
+
+            id (str | int): The ID of the slash command.
+
+            subcommand_group (str | None): The name of a subcommand group, which
+                requires a subcommand.
+
+            subcommand (str | None): The name of a subcommand.
+
+        Returns:
+            content (str): Content formatted as a slash command mention.
+
+        Raises:
+            ValueError: A subcommand group was given without a subcommand.
+        """
+        if subcommand_group and not subcommand:
+            raise ValueError("A slash command subcommand group requires a subcommand")
+
+        command: str = " ".join(
+            part for part in (name, subcommand_group, subcommand) if part
+        )
+
+        return f"</{command}:{id}>"
+
+    @staticmethod
+    def guild_navigation(
+        type: GuildNavigationTypes, role_id: str | int | None = None
+    ) -> str:
+        """
+        Format a Guild Navigation link for use in message text.
+
+        https://docs.discord.com/developers/reference#message-formatting-guild-navigation-types
+
+        Arguments:
+            type (GuildNavigationTypes): A Guild Navigation Type.
+
+            role_id (str | int | None): The ID of a specific linked role, which opens
+                its connection modal on click. Requires GuildNavigationTypes.LINKED_ROLES.
+
+        Returns:
+            content (str): Content formatted as a Guild Navigation link.
+
+        Raises:
+            ValueError: A role ID was given for a type other than
+                GuildNavigationTypes.LINKED_ROLES.
+        """
+        if role_id is None:
+            return f"<id:{type}>"
+
+        if type != GuildNavigationTypes.LINKED_ROLES:
+            raise ValueError(
+                "A Guild Navigation role ID requires GuildNavigationTypes.LINKED_ROLES"
+            )
+
+        return f"<id:{type}:{role_id}>"
+
+    @staticmethod
+    def game_profile(id: str | int) -> str:
+        """
+        Format a game profile mention for use in message text.
+
+        https://docs.discord.com/developers/reference#message-formatting
+
+        Arguments:
+            id (str | int): The ID of the game.
+
+        Returns:
+            content (str): Content formatted as a game profile mention.
+        """
+        return f"<@${id}>"
 
     @staticmethod
     def bulleted_list(items: Sequence[str | dict[str, str | int]]) -> str:
