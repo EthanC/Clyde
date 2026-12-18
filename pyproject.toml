@@ -1,6 +1,6 @@
 [project]
 name = "discord-clyde"
-version = "1.2.0"
+version = "1.3.0"
 description = "Build rich Discord Webhook API interactions with a typed Python API."
 readme = "README.md"
 authors = [
