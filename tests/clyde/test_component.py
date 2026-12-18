@@ -33,6 +33,8 @@ from clyde.components.overflow_menu import MenuActionItemStyles
 
 from .constants import (
     FLOAT_TEST_DELAY,
+    INT_MEDIUM,
+    INT_SHORT,
     STRING_COLOR_BLACK,
     STRING_EMOJI,
     STRING_EMOJI_SEQUENCE,
@@ -99,6 +101,44 @@ def test_component_action_row_empty() -> None:
 
     # Webhook execution is expected to fail due to no Components within Action Row
     assert isinstance(res, Response) and res.ok
+
+
+def test_component_id() -> None:
+    """
+    A test-case to validate that Discord accepts and returns Component identifiers, and
+    that an identifier reused within a message is rejected before execution.
+    """
+
+    webhook: Webhook = Webhook(url=STRING_URL_WEBHOOK).set_wait(True)
+    button: LinkButton = LinkButton(label=STRING_WORD, url=STRING_URL_GITHUB)
+
+    assert button.set_id(INT_MEDIUM) is button
+    webhook.add_component(
+        [
+            TextDisplay(content=STRING_WORD, id=INT_SHORT),
+            # Discord treats an identifier of 0 as empty, so it may repeat
+            TextDisplay(content=STRING_WORD, id=0),
+            TextDisplay(content=STRING_WORD, id=0),
+            ActionRow(components=[button]),
+        ]
+    )
+
+    res: Response = webhook.execute()
+    components: list[dict] = res.json()["components"]
+
+    assert isinstance(res, Response) and res.ok
+    assert components[0]["id"] == INT_SHORT
+    assert components[3]["components"][0]["id"] == INT_MEDIUM
+    assert len({component["id"] for component in components}) == len(components)
+
+    assert button.remove_id() is button
+    assert button.id is UNSET
+    assert "id" not in msgspec.to_builtins(button)
+
+    button.set_id(INT_SHORT)
+
+    with pytest.raises(ValueError, match=f"Component id {INT_SHORT} is used more than"):
+        webhook.execute()
 
 
 def test_component_link_button() -> None:

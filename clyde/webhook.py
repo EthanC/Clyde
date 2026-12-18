@@ -1475,9 +1475,24 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
                             component.accent_color
                         )
 
+            component_ids: set[int] = set()
+
             for nested_component in _iter_components(self.components):
                 if isinstance(nested_component, OverflowMenu):
                     nested_component._validate_item_count(nested_component.groups)
+
+                component_id: UnsetType | int = nested_component.id
+
+                # Discord treats an identifier of 0 as empty and generates one instead
+                if isinstance(component_id, UnsetType) or component_id == 0:
+                    continue
+
+                if component_id in component_ids:
+                    raise ValueError(
+                        f"Component id {component_id} is used more than once in the message"
+                    )
+
+                component_ids.add(component_id)
 
         self._validate_components(edit)
 

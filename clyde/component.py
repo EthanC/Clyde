@@ -2,11 +2,13 @@
 
 from enum import IntEnum
 from functools import partial
-from typing import Callable, Final, Iterable, Iterator, Protocol, Self, cast
+from typing import Annotated, Callable, Final, Iterable, Iterator, Protocol, Self, cast
 from weakref import ReferenceType, ref
 
 import msgspec
-from msgspec import Struct
+from msgspec import UNSET, Meta, Struct, UnsetType
+
+from clyde.constants import COMPONENT_ID_MAX_VALUE
 
 _COMPONENT_OWNERS_KEY: Final[str] = "_clyde_webhook_owners"
 
@@ -112,10 +114,48 @@ class Component(Struct, kw_only=True, tag_field="_type", dict=True, weakref=True
 
     Attributes:
         type (ComponentTypes): The type of the Component.
+
+        id (int | None): Optional identifier for the Component; a 32-bit integer
+            that must be unique within the message. Discord generates one when it
+            is left empty or set to 0.
     """
 
     type: ComponentTypes = msgspec.field()
     """The type of the Component."""
+
+    id: UnsetType | Annotated[int, Meta(ge=0, le=COMPONENT_ID_MAX_VALUE)] = (
+        msgspec.field(default=UNSET)
+    )
+    """
+    Optional identifier for the Component; a 32-bit integer that must be unique within
+    the message. Discord generates one when it is left empty or set to 0.
+    """
+
+    def set_id(self: Self, id: int) -> Self:
+        """
+        Set the identifier of the Component.
+
+        Arguments:
+            id (int): A 32-bit integer that is unique within the message. Discord
+                treats 0 as empty and generates an identifier instead.
+
+        Returns:
+            self (Component): The modified Component instance.
+        """
+        self.id = id
+
+        return self
+
+    def remove_id(self: Self) -> Self:
+        """
+        Remove the identifier from the Component.
+
+        Returns:
+            self (Component): The modified Component instance.
+        """
+        self.id = UNSET
+
+        return self
 
     def _active_component_owners(self: Self) -> list[_ComponentOwner]:
         """Return Webhooks that still contain this Component."""

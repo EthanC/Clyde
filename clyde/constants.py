@@ -33,6 +33,13 @@ Maximum total number of Components allowed in a Components V2 message.
 https://docs.discord.com/developers/change-log#raised-component-limits
 """
 
+COMPONENT_ID_MAX_VALUE: Final[int] = 2**31 - 1
+"""
+Maximum value allowed for the identifier of a Component.
+
+https://docs.discord.com/developers/components/reference#anatomy-of-a-component
+"""
+
 OVERFLOW_MENU_ACTION_ITEM_MAX_COUNT: Final[int] = 8
 """
 Maximum total number of Menu Action Items allowed across the groups of an Overflow Menu.
