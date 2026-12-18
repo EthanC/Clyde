@@ -116,8 +116,8 @@ async def deliver() -> None:
 ```
 
 Each call gets its own budget even when the policy object is shared. For
-`get()`, `delete()`, `get_message()`, and `edit_message()` and their async
-counterparts, pass the same `request_policy=policy` keyword.
+`get()`, `delete()`, `get_message()`, `edit_message()`, and `delete_message()`
+and their async counterparts, pass the same `request_policy=policy` keyword.
 
 ## API reference
 

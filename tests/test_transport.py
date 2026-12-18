@@ -147,6 +147,7 @@ def test_existing_calls_keep_transport_defaults(
         ("delete", {"reason": "Test"}, "DELETE", {}),
         ("get_message", {"message_id": "2"}, "GET", MESSAGE),
         ("edit_message", {"message_id": "2"}, "PATCH", {}),
+        ("delete_message", {"message_id": "2"}, "DELETE", {}),
     ],
 )
 def test_public_policy_forwarding(

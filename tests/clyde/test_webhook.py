@@ -503,6 +503,35 @@ def test_webhook_get_message() -> None:
     assert async_message == message
 
 
+def test_webhook_delete_message() -> None:
+    """Validate synchronous and asynchronous message deletion against Discord."""
+    webhook: Webhook = Webhook(url=STRING_URL_WEBHOOK, content=STRING_SHORT).set_wait(
+        True
+    )
+    deleter: Webhook = Webhook(url=f"{STRING_URL_WEBHOOK}/?wait=True#fragment")
+
+    with pytest.raises(ValueError, match="message_id must not be empty"):
+        deleter.delete_message("")
+    with pytest.raises(ValueError, match="message_id must not be empty"):
+        run(deleter.delete_message_async(""))
+
+    message_id: str = webhook.execute().json()["id"]
+    deleted: Response = deleter.delete_message(message_id)
+
+    assert isinstance(deleted, Response) and deleted.status_code == 204
+
+    with pytest.raises(HTTPError, match="status_code=404"):
+        deleter.get_message(message_id)
+
+    async_message_id: str = webhook.execute().json()["id"]
+    async_deleted: Response = run(deleter.delete_message_async(async_message_id))
+
+    assert isinstance(async_deleted, Response) and async_deleted.status_code == 204
+
+    with pytest.raises(HTTPError, match="status_code=404"):
+        deleter.get_message(async_message_id)
+
+
 def test_webhook_edit_message() -> None:
     """Validate editing the content of an existing Webhook message."""
     webhook: Webhook = Webhook(url=STRING_URL_WEBHOOK, content=STRING_SHORT)

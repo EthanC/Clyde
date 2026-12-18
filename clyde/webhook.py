@@ -61,7 +61,13 @@ TopLevelComponent: TypeAlias = (
 TopLevelComponents: TypeAlias = list[TopLevelComponent]
 _Avatar: TypeAlias = UnsetType | None | str | bytes | Path
 _WebhookOperation: TypeAlias = Literal[
-    "execute", "get", "modify", "delete", "get_message", "edit_message"
+    "execute",
+    "get",
+    "modify",
+    "delete",
+    "get_message",
+    "edit_message",
+    "delete_message",
 ]
 _RatelimitDelaySource: TypeAlias = Literal["discord", "default"]
 _DEFAULT_RATELIMIT_DELAY: Final[float] = 5.0
@@ -892,6 +898,58 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
             self._message_url(message_id),
             req,
             operation="edit_message",
+            request_policy=request_policy,
+        )
+
+    def delete_message(
+        self: Self, message_id: str, *, request_policy: RequestPolicy | None = None
+    ) -> Response:
+        """
+        Permanently delete a message previously sent by this Webhook.
+
+        https://docs.discord.com/developers/resources/webhook#delete-webhook-message
+
+        Arguments:
+            message_id (str): ID of the message to delete.
+
+            request_policy (RequestPolicy | None): Optional transport limits.
+
+        Returns:
+            res (Response): Response object for the deletion request.
+        """
+        self._validate_message_id(message_id)
+
+        return self._send_request(
+            "DELETE",
+            self._message_url(message_id),
+            {"params": self._build_query_params(_MESSAGE_QUERY_FIELDS)},
+            operation="delete_message",
+            request_policy=request_policy,
+        )
+
+    async def delete_message_async(
+        self: Self, message_id: str, *, request_policy: RequestPolicy | None = None
+    ) -> Response:
+        """
+        Asynchronously and permanently delete a message previously sent by this Webhook.
+
+        https://docs.discord.com/developers/resources/webhook#delete-webhook-message
+
+        Arguments:
+            message_id (str): ID of the message to delete.
+
+            request_policy (RequestPolicy | None): Optional transport limits.
+
+        Returns:
+            res (Response): Response object for the deletion request.
+        """
+        self._validate_message_id(message_id)
+
+        return await self._send_request_async(
+            "DELETE",
+            self._message_url(message_id),
+            {"params": self._build_query_params(_MESSAGE_QUERY_FIELDS)},
+            operation="delete_message",
             request_policy=request_policy,
         )
 
