@@ -207,6 +207,20 @@ Maximum number of Text Displays allowed in a Section.
 https://docs.discord.com/developers/components/reference#section
 """
 
+THUMBNAIL_DESCRIPTION_MAX_LENGTH: Final[int] = 1024
+"""
+Maximum number of characters allowed in the alt text of a Thumbnail.
+
+https://docs.discord.com/developers/components/reference#thumbnail
+"""
+
+MEDIA_GALLERY_ITEM_DESCRIPTION_MAX_LENGTH: Final[int] = 1024
+"""
+Maximum number of characters allowed in the alt text of a Media Gallery Item.
+
+https://docs.discord.com/developers/components/reference#media-gallery-media-gallery-item-structure
+"""
+
 MEDIA_GALLERY_ITEM_MAX_COUNT: Final[int] = 10
 """
 Maximum number of items allowed in a Media Gallery.

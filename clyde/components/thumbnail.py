@@ -1,13 +1,14 @@
 """Define the Thumbnail class and its associates."""
 
 from enum import IntEnum
-from typing import Self
+from typing import Annotated, Self
 
 import msgspec
-from msgspec import UNSET, UnsetType
+from msgspec import UNSET, Meta, UnsetType
 
 from clyde.component import Component, ComponentTypes
 from clyde.components.unfurled_media_item import UnfurledMediaItem
+from clyde.constants import THUMBNAIL_DESCRIPTION_MAX_LENGTH
 
 
 class ThumbnailSizes(IntEnum):
@@ -61,7 +62,7 @@ class Thumbnail(Component, kw_only=True, tag="Thumbnail"):
 
         media (UnfurledMediaItem): A URL or attachment.
 
-        description (str | None): Alt text for the media.
+        description (str | None): Alt text for the media; max 1,024 characters.
 
         spoiler (bool | None): Whether the Thumbnail should be a spoiler (blurred).
 
@@ -74,8 +75,13 @@ class Thumbnail(Component, kw_only=True, tag="Thumbnail"):
     media: UnfurledMediaItem = msgspec.field()
     """A URL or attachment."""
 
-    description: UnsetType | str = msgspec.field(default=UNSET)
-    """Alt text for the media."""
+    description: (
+        UnsetType
+        | Annotated[
+            str, Meta(min_length=1, max_length=THUMBNAIL_DESCRIPTION_MAX_LENGTH)
+        ]
+    ) = msgspec.field(default=UNSET)
+    """Alt text for the media; max 1,024 characters."""
 
     spoiler: UnsetType | bool = msgspec.field(default=UNSET)
     """Whether the Thumbnail should be a spoiler (blurred)."""

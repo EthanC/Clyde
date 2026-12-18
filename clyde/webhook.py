@@ -1889,7 +1889,11 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
             return value.strip()
         elif isinstance(value, dict):
             return {
-                key: Webhook._trim_whitespace(entry) for key, entry in value.items()
+                # Discord measures the alt text of Component media as it is sent
+                key: entry
+                if key == "description" and "media" in value
+                else Webhook._trim_whitespace(entry)
+                for key, entry in value.items()
             }
         elif isinstance(value, list):
             return [Webhook._trim_whitespace(entry) for entry in value]

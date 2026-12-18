@@ -7,7 +7,10 @@ from msgspec import UNSET, Meta, Struct, UnsetType
 
 from clyde.component import Component, ComponentTypes
 from clyde.components.unfurled_media_item import UnfurledMediaItem
-from clyde.constants import MEDIA_GALLERY_ITEM_MAX_COUNT
+from clyde.constants import (
+    MEDIA_GALLERY_ITEM_DESCRIPTION_MAX_LENGTH,
+    MEDIA_GALLERY_ITEM_MAX_COUNT,
+)
 
 
 class MediaGalleryItem(Struct, kw_only=True):
@@ -19,7 +22,7 @@ class MediaGalleryItem(Struct, kw_only=True):
     Attributes:
         media (UnfurledMediaItem): A URL or attachment.
 
-        description (UnsetType | str): Alt text for the media.
+        description (UnsetType | str): Alt text for the media; max 1,024 characters.
 
         spoiler (UnsetType | bool): Whether the media should be a spoiler (blurred).
     """
@@ -27,8 +30,14 @@ class MediaGalleryItem(Struct, kw_only=True):
     media: UnfurledMediaItem = msgspec.field()
     """A URL or attachment."""
 
-    description: UnsetType | str = msgspec.field(default=UNSET)
-    """Alt text for the media."""
+    description: (
+        UnsetType
+        | Annotated[
+            str,
+            Meta(min_length=1, max_length=MEDIA_GALLERY_ITEM_DESCRIPTION_MAX_LENGTH),
+        ]
+    ) = msgspec.field(default=UNSET)
+    """Alt text for the media; max 1,024 characters."""
 
     spoiler: UnsetType | bool = msgspec.field(default=UNSET)
     """Whether the media should be a spoiler (blurred)."""

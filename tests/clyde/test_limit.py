@@ -33,6 +33,7 @@ from clyde.components import (
     OverflowMenuGroup,
     Section,
     TextDisplay,
+    Thumbnail,
     UnfurledMediaItem,
 )
 from clyde.constants import (
@@ -53,6 +54,7 @@ from clyde.constants import (
     EMBED_IMAGE_DESCRIPTION_MAX_LENGTH,
     EMBED_THUMBNAIL_DESCRIPTION_MAX_LENGTH,
     EMBED_TITLE_MAX_LENGTH,
+    MEDIA_GALLERY_ITEM_DESCRIPTION_MAX_LENGTH,
     MEDIA_GALLERY_ITEM_MAX_COUNT,
     MENU_ACTION_ITEM_DESCRIPTION_MAX_LENGTH,
     MENU_ACTION_ITEM_LABEL_MAX_LENGTH,
@@ -66,6 +68,7 @@ from clyde.constants import (
     POLL_QUESTION_TEXT_MAX_LENGTH,
     SECTION_COMPONENT_MAX_COUNT,
     TEXT_DISPLAY_CONTENT_MAX_LENGTH,
+    THUMBNAIL_DESCRIPTION_MAX_LENGTH,
     WEBHOOK_APPLIED_TAG_MAX_COUNT,
 )
 
@@ -153,6 +156,32 @@ def _poll(
 def _components(*components: Any) -> Webhook:
     """Return a Webhook that sends the given Components."""
     return Webhook(url=STRING_URL_WEBHOOK).add_component(list(components))
+
+
+def _thumbnail(description: str) -> Webhook:
+    """Return a Webhook that sends a Thumbnail with the given alt text."""
+    return _components(
+        Section(
+            components=[TextDisplay(content=STRING_WORD)],
+            accessory=Thumbnail(
+                media=UnfurledMediaItem(url=STRING_URL_ICON_1), description=description
+            ),
+        )
+    )
+
+
+def _media_gallery(description: str) -> Webhook:
+    """Return a Webhook that sends a Media Gallery Item with the given alt text."""
+    return _components(
+        MediaGallery(
+            items=[
+                MediaGalleryItem(
+                    media=UnfurledMediaItem(url=STRING_URL_IMAGE_1),
+                    description=description,
+                )
+            ]
+        )
+    )
 
 
 def _overflow_menu(*groups: OverflowMenuGroup) -> Webhook:
@@ -278,6 +307,16 @@ LIMITS: list[Any] = [
             )
         ),
         id="SECTION_COMPONENT_MAX_COUNT",
+    ),
+    pytest.param(
+        THUMBNAIL_DESCRIPTION_MAX_LENGTH,
+        lambda size: _thumbnail(_text(size)),
+        id="THUMBNAIL_DESCRIPTION_MAX_LENGTH",
+    ),
+    pytest.param(
+        MEDIA_GALLERY_ITEM_DESCRIPTION_MAX_LENGTH,
+        lambda size: _media_gallery(_text(size)),
+        id="MEDIA_GALLERY_ITEM_DESCRIPTION_MAX_LENGTH",
     ),
     pytest.param(
         MEDIA_GALLERY_ITEM_MAX_COUNT,
@@ -426,6 +465,24 @@ def test_limit_ignores_surrounding_whitespace() -> None:
 
     assert isinstance(message, Response) and message.ok
     assert isinstance(components, Response) and components.ok
+
+
+def test_limit_measures_media_alt_text_as_sent() -> None:
+    """
+    A test-case to validate that the alt text of Component media is measured with its
+    surrounding whitespace, as Discord does not trim it.
+    """
+    thumbnail: Response = _thumbnail(" ").execute()
+    media_gallery: Response = _media_gallery(" ").execute()
+
+    assert isinstance(thumbnail, Response) and thumbnail.ok
+    assert isinstance(media_gallery, Response) and media_gallery.ok
+
+    with pytest.raises(ValueError, match="Webhook components is invalid"):
+        _thumbnail(f" {_text(THUMBNAIL_DESCRIPTION_MAX_LENGTH)}").execute()
+
+    with pytest.raises(ValueError, match="Webhook components is invalid"):
+        _media_gallery(f" {_text(MEDIA_GALLERY_ITEM_DESCRIPTION_MAX_LENGTH)}").execute()
 
 
 def test_limit_rejects_invalid_types() -> None:
