@@ -7,7 +7,7 @@ import msgspec
 from msgspec import UNSET, Meta, UnsetType
 
 from clyde.component import Component, ComponentTypes
-from clyde.constants import BUTTON_LABEL_MAX_LENGTH
+from clyde.constants import BUTTON_LABEL_MAX_LENGTH, BUTTON_URL_MAX_LENGTH
 from clyde.emoji import Emoji
 
 
@@ -74,7 +74,7 @@ class LinkButton(Button, kw_only=True):
 
         label (str | None): Text that appears on the Button; max 80 characters.
 
-        url (str): URL for link-style Buttons.
+        url (str): URL for link-style Buttons; max 512 characters.
 
         emoji (Emoji | None): Emoji that appears on the Button.
 
@@ -92,8 +92,8 @@ class LinkButton(Button, kw_only=True):
     )
     """Text that appears on the Button; max 80 characters."""
 
-    url: str = msgspec.field()
-    """URL for link-style Buttons."""
+    url: Annotated[str, Meta(max_length=BUTTON_URL_MAX_LENGTH)] = msgspec.field()
+    """URL for link-style Buttons; max 512 characters."""
 
     emoji: UnsetType | Emoji = msgspec.field(default=UNSET)
     """Emoji that appears on the Button."""

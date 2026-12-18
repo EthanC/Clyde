@@ -41,6 +41,7 @@ from clyde.constants import (
     ALLOWED_MENTIONS_ROLE_MAX_COUNT,
     ALLOWED_MENTIONS_USER_MAX_COUNT,
     BUTTON_LABEL_MAX_LENGTH,
+    BUTTON_URL_MAX_LENGTH,
     COLLAPSIBLE_ITEM_DESCRIPTION_MAX_LENGTH,
     COLLAPSIBLE_ITEM_LABEL_MAX_LENGTH,
     COLLAPSIBLE_ITEM_MAX_COUNT,
@@ -297,6 +298,11 @@ LIMITS: list[Any] = [
         TEXT_DISPLAY_CONTENT_MAX_LENGTH,
         lambda size: _components(TextDisplay(content=_text(size))),
         id="TEXT_DISPLAY_CONTENT_MAX_LENGTH",
+    ),
+    pytest.param(
+        BUTTON_URL_MAX_LENGTH,
+        lambda size: _components(ActionRow(components=[_button(url=_url(size))])),
+        id="BUTTON_URL_MAX_LENGTH",
     ),
     pytest.param(
         SECTION_COMPONENT_MAX_COUNT,

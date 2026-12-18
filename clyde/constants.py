@@ -193,6 +193,13 @@ Maximum number of characters allowed in the label of a Button.
 https://docs.discord.com/developers/components/reference#button
 """
 
+BUTTON_URL_MAX_LENGTH: Final[int] = 512
+"""
+Maximum number of characters allowed in the URL of a Link Button.
+
+https://docs.discord.com/developers/components/reference#button
+"""
+
 TEXT_DISPLAY_CONTENT_MAX_LENGTH: Final[int] = 4000
 """
 Maximum number of characters allowed in the content of a Text Display.
