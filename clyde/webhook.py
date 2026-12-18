@@ -44,6 +44,7 @@ from clyde.constants import (
     ATTACHMENT_URL_SCHEME,
     AUDIT_LOG_REASON_MAX_LENGTH,
     MESSAGE_ACTION_ROW_MAX_COUNT,
+    MESSAGE_ATTACHMENT_MAX_COUNT,
     MESSAGE_COMPONENT_MAX_COUNT,
     MESSAGE_CONTENT_MAX_LENGTH,
     MESSAGE_EMBED_MAX_COUNT,
@@ -1542,6 +1543,17 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
             raise ValueError(
                 "Webhook file uploads cannot exceed "
                 f"{WEBHOOK_FILE_UPLOAD_MAX_SIZE // (1024 * 1024)} MiB"
+            )
+
+        attachment_count: int = len(self._valid_attachments())
+
+        # An edit also keeps the existing Attachments that it retains
+        if edit and isinstance(self._attachment_manifest, list):
+            attachment_count += len(self._attachment_manifest)
+
+        if attachment_count > MESSAGE_ATTACHMENT_MAX_COUNT:
+            raise ValueError(
+                f"Webhook messages cannot contain more than {MESSAGE_ATTACHMENT_MAX_COUNT:,} Attachments"
             )
 
         if not edit and not any(

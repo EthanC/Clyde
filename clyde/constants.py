@@ -58,6 +58,14 @@ Maximum total number of Components allowed in a Components V2 message.
 https://docs.discord.com/developers/change-log#raised-component-limits
 """
 
+MESSAGE_ATTACHMENT_MAX_COUNT: Final[int] = 10
+"""
+Maximum number of Attachments allowed in a message, counting both uploaded files and the
+Attachments retained by an edit. Discord enforces this limit without documenting it.
+
+https://docs.discord.com/developers/reference#uploading-files
+"""
+
 MESSAGE_ACTION_ROW_MAX_COUNT: Final[int] = 5
 """
 Maximum number of top-level Action Rows allowed in a message that does not use

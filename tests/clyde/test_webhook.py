@@ -937,7 +937,6 @@ def test_webhook_add_attachment_binary_multiple() -> None:
     assert isinstance(res, Response) and res.ok
 
 
-@pytest.mark.xfail
 def test_webhook_add_attachment_limit() -> None:
     """
     A test-case to validate the failure to execute a Webhook instance with too
@@ -948,9 +947,9 @@ def test_webhook_add_attachment_limit() -> None:
     for i in range(11):
         webhook.add_attachment(f"{i}.txt", str(i).encode())
 
-    res: Response = webhook.execute()
-
-    assert isinstance(res, Response) and res.ok
+    # Webhook execution is expected to fail due to too many Attachments
+    with pytest.raises(ValueError, match="cannot contain more than 10 Attachments"):
+        webhook.execute()
 
 
 def test_webhook_add_attachment_path() -> None:

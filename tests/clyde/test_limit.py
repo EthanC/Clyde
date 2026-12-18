@@ -65,6 +65,7 @@ from clyde.constants import (
     MENU_ACTION_ITEM_LABEL_MAX_LENGTH,
     MENU_ACTION_ITEM_URL_MAX_LENGTH,
     MESSAGE_ACTION_ROW_MAX_COUNT,
+    MESSAGE_ATTACHMENT_MAX_COUNT,
     MESSAGE_CONTENT_MAX_LENGTH,
     MESSAGE_EMBED_TEXT_MAX_LENGTH,
     MESSAGE_TEXT_DISPLAY_CONTENT_MAX_LENGTH,
@@ -610,6 +611,52 @@ def test_limit_legacy_action_rows_edit() -> None:
 
     assert isinstance(res, Response) and res.ok
     assert len(res.json()["components"]) == MESSAGE_ACTION_ROW_MAX_COUNT + 1
+
+
+def _attachments(webhook: Webhook, count: int) -> Webhook:
+    """Add a number of file Attachments to a Webhook."""
+    for index in range(count):
+        webhook.add_attachment(f"{index}.txt", STRING_SHORT.encode())
+
+    return webhook
+
+
+def test_limit_attachments() -> None:
+    """
+    A test-case to validate that Discord accepts the maximum number of Attachments in a
+    message, and that exceeding it is rejected before execution.
+    """
+    res: Response = _attachments(_message(), MESSAGE_ATTACHMENT_MAX_COUNT).execute()
+
+    assert isinstance(res, Response) and res.ok
+
+    with pytest.raises(ValueError, match="more than 10 Attachments"):
+        _attachments(_message(), MESSAGE_ATTACHMENT_MAX_COUNT + 1).execute()
+
+
+def test_limit_attachments_edit() -> None:
+    """
+    A test-case to validate that the Attachments retained by an edit count toward the
+    maximum number of Attachments in a message.
+    """
+    message: dict[str, Any] = (
+        _attachments(_message(), MESSAGE_ATTACHMENT_MAX_COUNT - 1)
+        .set_wait(True)
+        .execute()
+        .json()
+    )
+    editor: Webhook = Webhook(url=STRING_URL_WEBHOOK)
+
+    for attachment in message["attachments"]:
+        editor.retain_attachment(attachment["id"])
+
+    res: Response = _attachments(editor, 1).edit_message(message["id"])
+
+    assert isinstance(res, Response) and res.ok
+    assert len(res.json()["attachments"]) == MESSAGE_ATTACHMENT_MAX_COUNT
+
+    with pytest.raises(ValueError, match="more than 10 Attachments"):
+        _attachments(editor, 1).edit_message(message["id"])
 
 
 def test_limit_file_attachment_scheme() -> None:
