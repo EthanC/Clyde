@@ -5,7 +5,7 @@ import pytest
 from msgspec import UNSET
 from niquests import Response
 
-from clyde import Webhook
+from clyde import Emoji, Webhook
 from clyde.components import (
     ActionRow,
     Container,
@@ -31,6 +31,9 @@ from clyde.components.overflow_menu import MenuActionItemStyles
 from .constants import (
     FLOAT_TEST_DELAY,
     STRING_COLOR_BLACK,
+    STRING_EMOJI,
+    STRING_EMOJI_SEQUENCE,
+    STRING_EMOJI_SHORTCODE,
     STRING_EXTRA_LONG,
     STRING_EXTRA_SHORT,
     STRING_LONG,
@@ -112,6 +115,70 @@ def test_component_link_button() -> None:
 
     res: Response = webhook.execute()
 
+    assert isinstance(res, Response) and res.ok
+
+
+def test_component_link_button_emoji() -> None:
+    """
+    A test-case to validate the creation and execution of a Webhook with Link Button
+    Components that display an emoji.
+    """
+
+    webhook: Webhook = Webhook(url=STRING_URL_WEBHOOK)
+    button: LinkButton = LinkButton(
+        label=STRING_WORD, url=STRING_URL_GITHUB, emoji=Emoji(name=STRING_EMOJI)
+    )
+    emoji_button: LinkButton = LinkButton(url=STRING_URL_DISCORD)
+
+    emoji_button.set_emoji(STRING_EMOJI_SEQUENCE)
+    webhook.add_component(ActionRow(components=[button, emoji_button]))
+
+    res: Response = webhook.execute()
+
+    assert isinstance(res, Response) and res.ok
+
+
+@pytest.mark.xfail
+def test_component_link_button_emoji_validate() -> None:
+    """
+    A test-case to validate the failure to execute a Webhook with a Link Button Component
+    whose emoji is a shortcode.
+    """
+
+    webhook: Webhook = Webhook(url=STRING_URL_WEBHOOK)
+
+    webhook.add_component(
+        ActionRow(
+            components=[
+                LinkButton(
+                    label=STRING_WORD,
+                    url=STRING_URL_GITHUB,
+                    emoji=Emoji(name=STRING_EMOJI_SHORTCODE),
+                )
+            ]
+        )
+    )
+
+    res: Response = webhook.execute()
+
+    # Webhook execution is expected to fail due to the emoji name being a shortcode
+    assert isinstance(res, Response) and res.ok
+
+
+@pytest.mark.xfail
+def test_component_link_button_empty() -> None:
+    """
+    A test-case to validate the failure to execute a Webhook with a Link Button Component
+    that has neither a label nor an emoji.
+    """
+
+    webhook: Webhook = Webhook(url=STRING_URL_WEBHOOK)
+
+    webhook.add_component(ActionRow(components=[LinkButton(url=STRING_URL_GITHUB)]))
+
+    res: Response = webhook.execute()
+
+    # Webhook execution is expected to fail due to no label or emoji within Link Button
     assert isinstance(res, Response) and res.ok
 
 
@@ -250,6 +317,45 @@ def test_component_overflow_menu() -> None:
             components=[
                 LinkButton(label=STRING_EXTRA_SHORT, url=STRING_URL_GITHUB),
                 overflow_menu,
+            ]
+        )
+    )
+
+    res: Response = webhook.execute()
+
+    assert isinstance(res, Response) and res.ok
+
+
+def test_component_overflow_menu_emoji() -> None:
+    """
+    A test-case to validate the creation and execution of a Webhook with an Overflow Menu
+    Component whose Menu Action Items display an emoji.
+    """
+
+    webhook: Webhook = Webhook(url=STRING_URL_WEBHOOK)
+    item: LinkMenuActionItem = LinkMenuActionItem(
+        label=STRING_WORD, url=STRING_URL_GITHUB
+    )
+
+    item.set_emoji(STRING_EMOJI)
+    webhook.add_component(
+        ActionRow(
+            components=[
+                OverflowMenu(
+                    groups=[
+                        OverflowMenuGroup(
+                            components=[
+                                item,
+                                LinkMenuActionItem(
+                                    label=STRING_EXTRA_SHORT,
+                                    url=STRING_URL_DISCORD,
+                                    description=STRING_SHORT,
+                                    emoji=Emoji(name=STRING_EMOJI_SEQUENCE),
+                                ),
+                            ]
+                        )
+                    ]
+                )
             ]
         )
     )
@@ -433,6 +539,24 @@ def test_component_mutator_branches() -> None:
     assert action_row.remove_component([buttons[2], buttons[4]]) is action_row
     assert buttons[3].set_style(ButtonStyles.LINK) is buttons[3]
 
+    button_emoji: Emoji = Emoji(name=STRING_EMOJI_SEQUENCE)
+    assert buttons[3].set_emoji(STRING_EMOJI) is buttons[3]
+    assert buttons[3].emoji == Emoji(name=STRING_EMOJI)
+    assert buttons[3].remove_label() is buttons[3]
+    assert buttons[3].label is UNSET
+    assert Webhook._strip_internal_fields(msgspec.to_builtins(buttons[3])) == {
+        "type": 2,
+        "style": 5,
+        "url": STRING_URL_GITHUB,
+        "emoji": {"name": STRING_EMOJI},
+    }
+    assert buttons[3].set_emoji(button_emoji) is buttons[3]
+    assert buttons[3].emoji is button_emoji
+    assert buttons[3].set_label(STRING_WORD) is buttons[3]
+    assert buttons[3].remove_emoji() is buttons[3]
+    assert buttons[3].emoji is UNSET
+    assert "emoji" not in msgspec.to_builtins(buttons[3])
+
     menu_items: list[LinkMenuActionItem] = [
         LinkMenuActionItem(label=f"Item {index}", url=STRING_URL_GITHUB)
         for index in range(5)
@@ -444,6 +568,14 @@ def test_component_mutator_branches() -> None:
     assert first_menu_item.set_description(STRING_SHORT) is first_menu_item
     assert first_menu_item.remove_description() is first_menu_item
     assert first_menu_item.description is UNSET
+    menu_item_emoji: Emoji = Emoji(name=STRING_EMOJI_SEQUENCE)
+    assert first_menu_item.set_emoji(STRING_EMOJI) is first_menu_item
+    assert first_menu_item.emoji == Emoji(name=STRING_EMOJI)
+    assert first_menu_item.set_emoji(menu_item_emoji) is first_menu_item
+    assert first_menu_item.emoji is menu_item_emoji
+    assert first_menu_item.remove_emoji() is first_menu_item
+    assert first_menu_item.emoji is UNSET
+    assert menu_items[3].set_emoji(STRING_EMOJI) is menu_items[3]
     assert first_menu_item.set_disabled(True) is first_menu_item
     assert first_menu_item.remove_disabled() is first_menu_item
     assert first_menu_item.disabled is UNSET
@@ -499,6 +631,7 @@ def test_component_mutator_branches() -> None:
                         "style": 3,
                         "label": "Item 3",
                         "url": STRING_URL_GITHUB,
+                        "emoji": {"name": STRING_EMOJI},
                     }
                 ]
             },

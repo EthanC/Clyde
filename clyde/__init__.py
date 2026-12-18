@@ -20,6 +20,7 @@ from clyde.embed import (
     EmbedImage,
     EmbedThumbnail,
 )
+from clyde.emoji import Emoji
 from clyde.markdown import Markdown
 from clyde.message import Message
 from clyde.poll import Poll, PollAnswer, PollMediaAnswer, PollMediaQuestion
@@ -43,6 +44,7 @@ __all__: list[str] = [
     "EmbedFooter",
     "EmbedImage",
     "EmbedThumbnail",
+    "Emoji",
     "Markdown",
     "Message",
     "Poll",

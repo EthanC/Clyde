@@ -9,6 +9,7 @@ from msgspec import UNSET, Meta, Struct, UnsetType
 
 from clyde.component import Component, ComponentTypes, _ComponentOwner
 from clyde.constants import OVERFLOW_MENU_ACTION_ITEM_MAX_COUNT
+from clyde.emoji import Emoji
 
 _GROUP_MENUS_KEY: Final[str] = "_clyde_overflow_menus"
 
@@ -79,6 +80,8 @@ class LinkMenuActionItem(MenuActionItem, kw_only=True):
 
         description (str | None): Text that appears below the label; max 100 characters.
 
+        emoji (Emoji | None): Emoji that appears on the Menu Action Item.
+
         disabled (bool | None): Whether the Menu Action Item is disabled.
     """
 
@@ -98,6 +101,9 @@ class LinkMenuActionItem(MenuActionItem, kw_only=True):
         msgspec.field(default=UNSET)
     )
     """Text that appears below the label; max 100 characters."""
+
+    emoji: UnsetType | Emoji = msgspec.field(default=UNSET)
+    """Emoji that appears on the Menu Action Item."""
 
     disabled: UnsetType | bool = msgspec.field(default=UNSET)
     """Whether the Menu Action Item is disabled."""
@@ -152,6 +158,34 @@ class LinkMenuActionItem(MenuActionItem, kw_only=True):
             self (LinkMenuActionItem): The modified Link Menu Action Item instance.
         """
         self.description = UNSET
+
+        return self
+
+    def set_emoji(self: Self, emoji: Emoji | str) -> "LinkMenuActionItem":
+        """
+        Set the emoji of the Link Menu Action Item.
+
+        Arguments:
+            emoji (Emoji | str): An Emoji, or the Unicode character of a standard emoji.
+
+        Returns:
+            self (LinkMenuActionItem): The modified Link Menu Action Item instance.
+        """
+        if isinstance(emoji, str):
+            emoji = Emoji(name=emoji)
+
+        self.emoji = emoji
+
+        return self
+
+    def remove_emoji(self: Self) -> "LinkMenuActionItem":
+        """
+        Remove the emoji from the Link Menu Action Item.
+
+        Returns:
+            self (LinkMenuActionItem): The modified Link Menu Action Item instance.
+        """
+        self.emoji = UNSET
 
         return self
 

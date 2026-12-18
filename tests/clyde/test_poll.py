@@ -1,12 +1,21 @@
 from time import sleep
 
+import msgspec
 import pytest
 from msgspec import UNSET
 from niquests import Response
 
-from clyde import Poll, PollAnswer, PollMediaAnswer, PollMediaQuestion, Webhook
+from clyde import Emoji, Poll, PollAnswer, PollMediaAnswer, PollMediaQuestion, Webhook
 
-from .constants import FLOAT_TEST_DELAY, STRING_MEDIUM, STRING_SHORT, STRING_URL_WEBHOOK
+from .constants import (
+    FLOAT_TEST_DELAY,
+    STRING_EMOJI,
+    STRING_EMOJI_SEQUENCE,
+    STRING_EMOJI_SHORTCODE,
+    STRING_MEDIUM,
+    STRING_SHORT,
+    STRING_URL_WEBHOOK,
+)
 
 
 @pytest.fixture(autouse=True)
@@ -60,6 +69,60 @@ def test_poll_multiselect() -> None:
     assert isinstance(res, Response) and res.ok
 
 
+def test_poll_emoji() -> None:
+    """
+    A test-case to validate the successful execution of a Webhook with a Poll whose
+    answers display an emoji.
+    """
+
+    webhook: Webhook = Webhook(url=STRING_URL_WEBHOOK)
+    media: PollMediaAnswer = PollMediaAnswer(text="B")
+
+    media.set_emoji(STRING_EMOJI_SEQUENCE)
+    webhook.set_poll(
+        Poll(
+            question=PollMediaQuestion(text=STRING_SHORT),
+            answers=[
+                PollAnswer(
+                    poll_media=PollMediaAnswer(text="A", emoji=Emoji(name=STRING_EMOJI))
+                ),
+                PollAnswer(poll_media=media),
+                PollAnswer(poll_media=PollMediaAnswer(text="C")),
+            ],
+        )
+    )
+    res: Response = webhook.execute()
+
+    assert isinstance(res, Response) and res.ok
+
+
+@pytest.mark.xfail
+def test_poll_emoji_validate() -> None:
+    """
+    A test-case to validate the failure to execute a Webhook with a Poll whose answer
+    emoji is a shortcode.
+    """
+
+    webhook: Webhook = Webhook(url=STRING_URL_WEBHOOK)
+    webhook.set_poll(
+        Poll(
+            question=PollMediaQuestion(text=STRING_SHORT),
+            answers=[
+                PollAnswer(
+                    poll_media=PollMediaAnswer(
+                        text="A", emoji=Emoji(name=STRING_EMOJI_SHORTCODE)
+                    )
+                ),
+                PollAnswer(poll_media=PollMediaAnswer(text="B")),
+            ],
+        )
+    )
+    res: Response = webhook.execute()
+
+    # Webhook execution is expected to fail due to the emoji name being a shortcode
+    assert isinstance(res, Response) and res.ok
+
+
 @pytest.mark.xfail
 def test_poll_answers_validate() -> None:
     """
@@ -103,7 +166,15 @@ def test_poll_mutator_branches() -> None:
     assert media.remove_text() is media
     assert media.text is UNSET
     assert media.set_text("Updated answer") is media
-    assert media.set_emoji("wave") is media
+    emoji: Emoji = Emoji(name=STRING_EMOJI_SEQUENCE)
+    assert media.set_emoji(STRING_EMOJI) is media
+    assert media.emoji == Emoji(name=STRING_EMOJI)
+    assert msgspec.to_builtins(media) == {
+        "text": "Updated answer",
+        "emoji": {"name": STRING_EMOJI},
+    }
+    assert media.set_emoji(emoji) is media
+    assert media.emoji is emoji
     assert media.remove_emoji() is media
     assert media.emoji is UNSET
 

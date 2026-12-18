@@ -95,6 +95,7 @@ Webhook(
 - [Embeds](embed.md)
 - [Attachments](attachment.md)
 - [Polls](poll.md)
+- [Emoji](emoji.md)
 - [Markdown](markdown.md)
 - [Timestamps](timestamp.md)
 - [Validation](validation.md)

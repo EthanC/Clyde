@@ -6,6 +6,8 @@ from typing import Annotated, Iterable, Self
 import msgspec
 from msgspec import UNSET, Meta, Struct, UnsetType
 
+from clyde.emoji import Emoji
+
 
 class PollMediaQuestion(Struct, kw_only=True):
     """
@@ -57,7 +59,7 @@ class PollMediaAnswer(Struct, kw_only=True):
     Attributes:
         text (UnsetType | str): The text of the field.
 
-        emoji (UnsetType | str): The emoji of the field.
+        emoji (UnsetType | Emoji): The emoji of the field.
     """
 
     text: UnsetType | Annotated[str, Meta(min_length=1, max_length=55)] = msgspec.field(
@@ -65,7 +67,7 @@ class PollMediaAnswer(Struct, kw_only=True):
     )
     """The text of the field."""
 
-    emoji: UnsetType | str = msgspec.field(default=UNSET)
+    emoji: UnsetType | Emoji = msgspec.field(default=UNSET)
     """The emoji of the field."""
 
     def set_text(self: Self, text: str) -> "PollMediaAnswer":
@@ -93,16 +95,19 @@ class PollMediaAnswer(Struct, kw_only=True):
 
         return self
 
-    def set_emoji(self: Self, emoji: str) -> "PollMediaAnswer":
+    def set_emoji(self: Self, emoji: Emoji | str) -> "PollMediaAnswer":
         """
         Set the emoji of the Poll Media.
 
         Arguments:
-            emoji (str): The emoji of the field.
+            emoji (Emoji | str): An Emoji, or the Unicode character of a standard emoji.
 
         Returns:
             self (PollMediaAnswer): The modified Poll Media instance.
         """
+        if isinstance(emoji, str):
+            emoji = Emoji(name=emoji)
+
         self.emoji = emoji
 
         return self

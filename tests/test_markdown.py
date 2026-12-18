@@ -105,3 +105,13 @@ def test_numbered_list_dictionary_values() -> None:
 
     with pytest.raises(TypeError, match="must be strings or dictionaries"):
         Markdown.numbered_list([cast(str, 1)])
+
+
+def test_custom_emoji() -> None:
+    """Format static and animated custom emoji."""
+    assert Markdown.custom_emoji("clyde", "1234567890") == "<:clyde:1234567890>"
+    assert Markdown.custom_emoji("clyde", 1234567890) == "<:clyde:1234567890>"
+    assert (
+        Markdown.custom_emoji("clyde", "1234567890", animated=True)
+        == "<a:clyde:1234567890>"
+    )

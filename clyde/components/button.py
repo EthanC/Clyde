@@ -4,9 +4,10 @@ from enum import IntEnum
 from typing import Annotated, Self
 
 import msgspec
-from msgspec import Meta
+from msgspec import UNSET, Meta, UnsetType
 
 from clyde.component import Component, ComponentTypes
+from clyde.emoji import Emoji
 
 
 class ButtonStyles(IntEnum):
@@ -63,14 +64,18 @@ class LinkButton(Button, kw_only=True):
     """
     Represent a Button Component navigates to a URL.
 
+    A Link Button must have a label, an emoji, or both.
+
     https://discord.com/developers/docs/components/reference#button
 
     Attributes:
         style (ButtonStyles): The value of ButtonStyles.LINK.
 
-        label (str): Text that appears on the Button; max 80 characters.
+        label (str | None): Text that appears on the Button; max 80 characters.
 
         url (str): URL for link-style Buttons.
+
+        emoji (Emoji | None): Emoji that appears on the Button.
     """
 
     type: ComponentTypes = msgspec.field(default=ComponentTypes.BUTTON)
@@ -79,11 +84,16 @@ class LinkButton(Button, kw_only=True):
     style: ButtonStyles = msgspec.field(default=ButtonStyles.LINK)
     """The value of ButtonStyles.LINK."""
 
-    label: Annotated[str, Meta(min_length=1, max_length=80)] = msgspec.field()
+    label: UnsetType | Annotated[str, Meta(min_length=1, max_length=80)] = (
+        msgspec.field(default=UNSET)
+    )
     """Text that appears on the Button; max 80 characters."""
 
     url: str = msgspec.field()
     """URL for link-style Buttons."""
+
+    emoji: UnsetType | Emoji = msgspec.field(default=UNSET)
+    """Emoji that appears on the Button."""
 
     def set_label(self: Self, label: str) -> "LinkButton":
         """
@@ -99,6 +109,19 @@ class LinkButton(Button, kw_only=True):
 
         return self
 
+    def remove_label(self: Self) -> "LinkButton":
+        """
+        Remove the label from the Link Button.
+
+        A Link Button without a label must have an emoji.
+
+        Returns:
+            self (LinkButton): The modified Link Button instance.
+        """
+        self.label = UNSET
+
+        return self
+
     def set_url(self: Self, url: str) -> "LinkButton":
         """
         Set the URL of the Link Button.
@@ -110,5 +133,33 @@ class LinkButton(Button, kw_only=True):
             self (LinkButton): The modified Link Button instance.
         """
         self.url = url
+
+        return self
+
+    def set_emoji(self: Self, emoji: Emoji | str) -> "LinkButton":
+        """
+        Set the emoji of the Link Button.
+
+        Arguments:
+            emoji (Emoji | str): An Emoji, or the Unicode character of a standard emoji.
+
+        Returns:
+            self (LinkButton): The modified Link Button instance.
+        """
+        if isinstance(emoji, str):
+            emoji = Emoji(name=emoji)
+
+        self.emoji = emoji
+
+        return self
+
+    def remove_emoji(self: Self) -> "LinkButton":
+        """
+        Remove the emoji from the Link Button.
+
+        Returns:
+            self (LinkButton): The modified Link Button instance.
+        """
+        self.emoji = UNSET
 
         return self

@@ -207,6 +207,29 @@ class Markdown:
         return f"[{content}]({url})"
 
     @staticmethod
+    def custom_emoji(name: str, id: str | int, animated: bool = False) -> str:
+        """
+        Format a custom emoji for use in message text.
+
+        Standard emoji need no formatting; use the Unicode character directly.
+
+        https://docs.discord.com/developers/reference#message-formatting
+
+        Arguments:
+            name (str): The name of the custom emoji.
+
+            id (str | int): The ID of the custom emoji.
+
+            animated (bool): True if the custom emoji is animated.
+
+        Returns:
+            content (str): Content formatted as a custom emoji.
+        """
+        prefix: str = "a" if animated else ""
+
+        return f"<{prefix}:{name}:{id}>"
+
+    @staticmethod
     def bulleted_list(items: Sequence[str | dict[str, str | int]]) -> str:
         """
         Format the provided items as a bulleted list.
