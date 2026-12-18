@@ -727,7 +727,6 @@ def test_webhook_set_content() -> None:
     assert isinstance(res, Response) and res.ok
 
 
-@pytest.mark.xfail
 def test_webhook_set_content_fail() -> None:
     """
     A test-case to validate the failure to execute a Webhook instance with content
@@ -737,10 +736,9 @@ def test_webhook_set_content_fail() -> None:
 
     webhook.set_content(STRING_EXTRA_LONG)
 
-    res: Response = webhook.execute()
-
     # Webhook execution is expected to fail due to string length
-    assert isinstance(res, Response) and res.ok
+    with pytest.raises(ValueError, match="Webhook content is invalid"):
+        webhook.execute()
 
 
 def test_webhook_set_content_fallback() -> None:

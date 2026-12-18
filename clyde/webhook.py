@@ -175,17 +175,13 @@ class AllowedMentions(Struct, kw_only=True):
 
     roles: (
         UnsetType
-        | Annotated[
-            list[str], Meta(min_length=1, max_length=ALLOWED_MENTIONS_ROLE_MAX_COUNT)
-        ]
+        | Annotated[list[str], Meta(max_length=ALLOWED_MENTIONS_ROLE_MAX_COUNT)]
     ) = msgspec.field(default=UNSET)
     """Array of role_ids to mention (max size of 100)."""
 
     users: (
         UnsetType
-        | Annotated[
-            list[str], Meta(min_length=1, max_length=ALLOWED_MENTIONS_USER_MAX_COUNT)
-        ]
+        | Annotated[list[str], Meta(max_length=ALLOWED_MENTIONS_USER_MAX_COUNT)]
     ) = msgspec.field(default=UNSET)
     """Array of user_ids to mention (max size of 100)."""
 
@@ -400,6 +396,11 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
     require a bot user or authentication to use.
 
     https://discord.com/developers/docs/resources/webhook
+
+    ``execute`` and ``edit_message`` validate the payload against its declared types
+    and the limits in ``clyde.constants`` before sending, and raise ``ValueError``
+    when a value is invalid. Surrounding whitespace does not count toward a text
+    limit, as Discord trims it.
 
     All HTTP methods accept a keyword-only ``request_policy``. HTTP failures
     raise ``niquests.HTTPError``; network failures retain their
@@ -1501,7 +1502,7 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
         return self
 
     def _validate(self: Self, edit: bool = False) -> None:
-        """Convert applicable data types prior to Webhook serialization."""
+        """Convert applicable data types and validate the Webhook prior to serialization."""
         self._sync_component_owners()
 
         attachment_bytes: int = sum(
@@ -1571,6 +1572,27 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
                 component_ids.add(component_id)
 
         self._validate_components(edit)
+        self._validate_limits(edit)
+
+    def _validate_limits(self: Self, edit: bool) -> None:
+        """Validate payload fields against their declared types and limits."""
+        field_types: dict[str, Any] = {
+            field.name: field.type for field in msgspec.structs.fields(type(self))
+        }
+
+        for name in _EDIT_PAYLOAD_FIELDS if edit else _EXECUTE_PAYLOAD_FIELDS:
+            value: Any = getattr(self, name)
+
+            if isinstance(value, UnsetType) or value is None:
+                continue
+
+            # Discord trims surrounding whitespace before measuring text
+            data: Any = self._trim_whitespace(msgspec.to_builtins(value))
+
+            try:
+                msgspec.convert(data, type=field_types[name])
+            except msgspec.ValidationError as error:
+                raise ValueError(f"Webhook {name} is invalid: {error}") from error
 
     def _validate_components(self: Self, edit: bool) -> None:
         """Validate fields that cannot accompany Components."""
@@ -1841,6 +1863,20 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
             for embed in embeds
             for payload_embed in embed._payload_embeds()
         ]
+
+    @staticmethod
+    def _trim_whitespace(value: Any) -> Any:
+        """Trim the surrounding whitespace that Discord ignores when measuring text."""
+        if isinstance(value, str):
+            return value.strip()
+        elif isinstance(value, dict):
+            return {
+                key: Webhook._trim_whitespace(entry) for key, entry in value.items()
+            }
+        elif isinstance(value, list):
+            return [Webhook._trim_whitespace(entry) for entry in value]
+
+        return value
 
     @staticmethod
     def _strip_internal_fields(value: Any) -> Any:

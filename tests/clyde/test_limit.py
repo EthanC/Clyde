@@ -1,0 +1,422 @@
+from collections.abc import Callable
+from time import sleep
+from typing import Any, cast
+
+import pytest
+from niquests import Response
+
+from clyde import (
+    AllowedMentions,
+    Embed,
+    EmbedAuthor,
+    EmbedField,
+    EmbedFooter,
+    EmbedImage,
+    EmbedThumbnail,
+    Emoji,
+    Poll,
+    PollAnswer,
+    PollMediaAnswer,
+    PollMediaQuestion,
+    Webhook,
+)
+from clyde.components import (
+    ActionRow,
+    Collapsible,
+    CollapsibleItem,
+    LinkButton,
+    LinkMenuActionItem,
+    MediaGallery,
+    MediaGalleryItem,
+    OverflowMenu,
+    OverflowMenuGroup,
+    Section,
+    TextDisplay,
+    UnfurledMediaItem,
+)
+from clyde.constants import (
+    ACTION_ROW_COMPONENT_MAX_COUNT,
+    ALLOWED_MENTIONS_ROLE_MAX_COUNT,
+    ALLOWED_MENTIONS_USER_MAX_COUNT,
+    BUTTON_LABEL_MAX_LENGTH,
+    COLLAPSIBLE_ITEM_DESCRIPTION_MAX_LENGTH,
+    COLLAPSIBLE_ITEM_LABEL_MAX_LENGTH,
+    COLLAPSIBLE_ITEM_MAX_COUNT,
+    COMPONENT_ID_MAX_VALUE,
+    EMBED_AUTHOR_NAME_MAX_LENGTH,
+    EMBED_DESCRIPTION_MAX_LENGTH,
+    EMBED_FIELD_MAX_COUNT,
+    EMBED_FIELD_NAME_MAX_LENGTH,
+    EMBED_FIELD_VALUE_MAX_LENGTH,
+    EMBED_FOOTER_TEXT_MAX_LENGTH,
+    EMBED_IMAGE_DESCRIPTION_MAX_LENGTH,
+    EMBED_THUMBNAIL_DESCRIPTION_MAX_LENGTH,
+    EMBED_TITLE_MAX_LENGTH,
+    MEDIA_GALLERY_ITEM_MAX_COUNT,
+    MENU_ACTION_ITEM_DESCRIPTION_MAX_LENGTH,
+    MENU_ACTION_ITEM_LABEL_MAX_LENGTH,
+    MENU_ACTION_ITEM_URL_MAX_LENGTH,
+    MESSAGE_CONTENT_MAX_LENGTH,
+    OVERFLOW_MENU_GROUP_LABEL_MAX_LENGTH,
+    OVERFLOW_MENU_GROUP_MAX_COUNT,
+    POLL_ANSWER_MAX_COUNT,
+    POLL_ANSWER_TEXT_MAX_LENGTH,
+    POLL_QUESTION_TEXT_MAX_LENGTH,
+    SECTION_COMPONENT_MAX_COUNT,
+    WEBHOOK_APPLIED_TAG_MAX_COUNT,
+)
+
+from .constants import (
+    FLOAT_TEST_DELAY,
+    STRING_EMOJI,
+    STRING_ID_ROLE,
+    STRING_SHORT,
+    STRING_URL_GITHUB,
+    STRING_URL_ICON_1,
+    STRING_URL_IMAGE_1,
+    STRING_URL_WEBHOOK,
+    STRING_WORD,
+)
+
+
+@pytest.fixture(autouse=True)
+def delay() -> None:
+    """Sleep between test-cases to prevent rate-limiting."""
+    sleep(FLOAT_TEST_DELAY)
+
+
+def _text(length: int) -> str:
+    """Return text of an exact length."""
+    return "x" * length
+
+
+def _ids(count: int) -> list[str]:
+    """Return a number of distinct snowflakes."""
+    return [str(int(STRING_ID_ROLE) + index) for index in range(count)]
+
+
+def _url(length: int) -> str:
+    """Return a URL of an exact length."""
+    return STRING_URL_GITHUB + "/" + _text(length - len(STRING_URL_GITHUB) - 1)
+
+
+def _button(
+    label: str = STRING_WORD, url: str = STRING_URL_GITHUB, **fields: Any
+) -> LinkButton:
+    """Return a Link Button with the given fields."""
+    return LinkButton(label=label, url=url, **fields)
+
+
+def _menu_item(
+    label: str = STRING_WORD, url: str = STRING_URL_GITHUB, **fields: Any
+) -> LinkMenuActionItem:
+    """Return a Link Menu Action Item with the given fields."""
+    return LinkMenuActionItem(label=label, url=url, **fields)
+
+
+def _collapsible_item(label: str = STRING_WORD, **fields: Any) -> CollapsibleItem:
+    """Return a Collapsible Item with the given fields."""
+    return CollapsibleItem(
+        label=label, components=[TextDisplay(content=STRING_WORD)], **fields
+    )
+
+
+def _message(**fields: Any) -> Webhook:
+    """Return a Webhook that sends content alongside the given fields."""
+    return Webhook(url=STRING_URL_WEBHOOK, content=STRING_SHORT, **fields)
+
+
+def _embed(**fields: Any) -> Webhook:
+    """Return a Webhook that sends an Embed with the given fields."""
+    return Webhook(url=STRING_URL_WEBHOOK, embeds=[Embed(**fields)])
+
+
+def _poll(
+    question: str = STRING_WORD, answer: str = STRING_WORD, answers: int = 1
+) -> Webhook:
+    """Return a Webhook that sends a Poll."""
+    return Webhook(
+        url=STRING_URL_WEBHOOK,
+        poll=Poll(
+            question=PollMediaQuestion(text=question),
+            answers=[
+                PollAnswer(poll_media=PollMediaAnswer(text=answer))
+                for _ in range(answers)
+            ],
+        ),
+    )
+
+
+def _components(*components: Any) -> Webhook:
+    """Return a Webhook that sends the given Components."""
+    return Webhook(url=STRING_URL_WEBHOOK).add_component(list(components))
+
+
+def _overflow_menu(*groups: OverflowMenuGroup) -> Webhook:
+    """Return a Webhook that sends an Overflow Menu with the given groups."""
+    return _components(ActionRow(components=[OverflowMenu(groups=list(groups))]))
+
+
+LIMITS: list[Any] = [
+    pytest.param(
+        MESSAGE_CONTENT_MAX_LENGTH,
+        lambda size: Webhook(url=STRING_URL_WEBHOOK, content=_text(size)),
+        id="MESSAGE_CONTENT_MAX_LENGTH",
+    ),
+    pytest.param(
+        ALLOWED_MENTIONS_ROLE_MAX_COUNT,
+        lambda size: _message(allowed_mentions=AllowedMentions(roles=_ids(size))),
+        id="ALLOWED_MENTIONS_ROLE_MAX_COUNT",
+    ),
+    pytest.param(
+        ALLOWED_MENTIONS_USER_MAX_COUNT,
+        lambda size: _message(allowed_mentions=AllowedMentions(users=_ids(size))),
+        id="ALLOWED_MENTIONS_USER_MAX_COUNT",
+    ),
+    pytest.param(
+        WEBHOOK_APPLIED_TAG_MAX_COUNT,
+        lambda size: _message(applied_tags=_ids(size)),
+        id="WEBHOOK_APPLIED_TAG_MAX_COUNT",
+    ),
+    pytest.param(
+        EMBED_TITLE_MAX_LENGTH,
+        lambda size: _embed(title=_text(size)),
+        id="EMBED_TITLE_MAX_LENGTH",
+    ),
+    pytest.param(
+        EMBED_DESCRIPTION_MAX_LENGTH,
+        lambda size: _embed(description=_text(size)),
+        id="EMBED_DESCRIPTION_MAX_LENGTH",
+    ),
+    pytest.param(
+        EMBED_FIELD_MAX_COUNT,
+        lambda size: _embed(
+            fields=[EmbedField(name=STRING_WORD, value=STRING_WORD)] * size
+        ),
+        id="EMBED_FIELD_MAX_COUNT",
+    ),
+    pytest.param(
+        EMBED_FIELD_NAME_MAX_LENGTH,
+        lambda size: _embed(fields=[EmbedField(name=_text(size), value=STRING_WORD)]),
+        id="EMBED_FIELD_NAME_MAX_LENGTH",
+    ),
+    pytest.param(
+        EMBED_FIELD_VALUE_MAX_LENGTH,
+        lambda size: _embed(fields=[EmbedField(name=STRING_WORD, value=_text(size))]),
+        id="EMBED_FIELD_VALUE_MAX_LENGTH",
+    ),
+    pytest.param(
+        EMBED_FOOTER_TEXT_MAX_LENGTH,
+        lambda size: _embed(footer=EmbedFooter(text=_text(size))),
+        id="EMBED_FOOTER_TEXT_MAX_LENGTH",
+    ),
+    pytest.param(
+        EMBED_AUTHOR_NAME_MAX_LENGTH,
+        lambda size: _embed(author=EmbedAuthor(name=_text(size))),
+        id="EMBED_AUTHOR_NAME_MAX_LENGTH",
+    ),
+    pytest.param(
+        EMBED_IMAGE_DESCRIPTION_MAX_LENGTH,
+        lambda size: _embed(
+            image=EmbedImage(url=STRING_URL_IMAGE_1, description=_text(size))
+        ),
+        id="EMBED_IMAGE_DESCRIPTION_MAX_LENGTH",
+    ),
+    pytest.param(
+        EMBED_THUMBNAIL_DESCRIPTION_MAX_LENGTH,
+        lambda size: _embed(
+            thumbnail=EmbedThumbnail(url=STRING_URL_ICON_1, description=_text(size))
+        ),
+        id="EMBED_THUMBNAIL_DESCRIPTION_MAX_LENGTH",
+    ),
+    pytest.param(
+        POLL_QUESTION_TEXT_MAX_LENGTH,
+        lambda size: _poll(question=_text(size)),
+        id="POLL_QUESTION_TEXT_MAX_LENGTH",
+    ),
+    pytest.param(
+        POLL_ANSWER_TEXT_MAX_LENGTH,
+        lambda size: _poll(answer=_text(size)),
+        id="POLL_ANSWER_TEXT_MAX_LENGTH",
+    ),
+    pytest.param(
+        POLL_ANSWER_MAX_COUNT,
+        lambda size: _poll(answers=size),
+        id="POLL_ANSWER_MAX_COUNT",
+    ),
+    pytest.param(
+        COMPONENT_ID_MAX_VALUE,
+        lambda size: _components(TextDisplay(content=STRING_WORD, id=size)),
+        id="COMPONENT_ID_MAX_VALUE",
+    ),
+    pytest.param(
+        ACTION_ROW_COMPONENT_MAX_COUNT,
+        lambda size: _components(
+            ActionRow(components=[_button() for _ in range(size)])
+        ),
+        id="ACTION_ROW_COMPONENT_MAX_COUNT",
+    ),
+    pytest.param(
+        BUTTON_LABEL_MAX_LENGTH,
+        lambda size: _components(ActionRow(components=[_button(label=_text(size))])),
+        id="BUTTON_LABEL_MAX_LENGTH",
+    ),
+    pytest.param(
+        SECTION_COMPONENT_MAX_COUNT,
+        lambda size: _components(
+            Section(
+                components=[TextDisplay(content=STRING_WORD) for _ in range(size)],
+                accessory=_button(),
+            )
+        ),
+        id="SECTION_COMPONENT_MAX_COUNT",
+    ),
+    pytest.param(
+        MEDIA_GALLERY_ITEM_MAX_COUNT,
+        lambda size: _components(
+            MediaGallery(
+                items=[
+                    MediaGalleryItem(media=UnfurledMediaItem(url=STRING_URL_IMAGE_1))
+                    for _ in range(size)
+                ]
+            )
+        ),
+        id="MEDIA_GALLERY_ITEM_MAX_COUNT",
+    ),
+    pytest.param(
+        COLLAPSIBLE_ITEM_MAX_COUNT,
+        lambda size: _components(
+            Collapsible(items=[_collapsible_item() for _ in range(size)])
+        ),
+        id="COLLAPSIBLE_ITEM_MAX_COUNT",
+    ),
+    pytest.param(
+        COLLAPSIBLE_ITEM_LABEL_MAX_LENGTH,
+        lambda size: _components(
+            Collapsible(items=[_collapsible_item(label=_text(size))])
+        ),
+        id="COLLAPSIBLE_ITEM_LABEL_MAX_LENGTH",
+    ),
+    pytest.param(
+        COLLAPSIBLE_ITEM_DESCRIPTION_MAX_LENGTH,
+        lambda size: _components(
+            Collapsible(items=[_collapsible_item(description=_text(size))])
+        ),
+        id="COLLAPSIBLE_ITEM_DESCRIPTION_MAX_LENGTH",
+    ),
+    pytest.param(
+        OVERFLOW_MENU_GROUP_LABEL_MAX_LENGTH,
+        lambda size: _overflow_menu(
+            OverflowMenuGroup(label=_text(size), components=[_menu_item()])
+        ),
+        id="OVERFLOW_MENU_GROUP_LABEL_MAX_LENGTH",
+    ),
+    pytest.param(
+        MENU_ACTION_ITEM_LABEL_MAX_LENGTH,
+        lambda size: _overflow_menu(
+            OverflowMenuGroup(components=[_menu_item(label=_text(size))])
+        ),
+        id="MENU_ACTION_ITEM_LABEL_MAX_LENGTH",
+    ),
+    pytest.param(
+        MENU_ACTION_ITEM_DESCRIPTION_MAX_LENGTH,
+        lambda size: _overflow_menu(
+            OverflowMenuGroup(components=[_menu_item(description=_text(size))])
+        ),
+        id="MENU_ACTION_ITEM_DESCRIPTION_MAX_LENGTH",
+    ),
+    pytest.param(
+        MENU_ACTION_ITEM_URL_MAX_LENGTH,
+        lambda size: _overflow_menu(
+            OverflowMenuGroup(components=[_menu_item(url=_url(size))])
+        ),
+        id="MENU_ACTION_ITEM_URL_MAX_LENGTH",
+    ),
+]
+
+
+@pytest.mark.parametrize(("limit", "build"), LIMITS)
+def test_limit(limit: int, build: Callable[[int], Webhook]) -> None:
+    """
+    A test-case to validate that Discord accepts a value at its limit, and that a value
+    beyond its limit is rejected before execution.
+    """
+    res: Response = build(limit).execute()
+
+    assert isinstance(res, Response) and res.ok
+
+    with pytest.raises(ValueError, match=rf"is invalid: .* <= {limit}\b"):
+        build(limit + 1).execute()
+
+
+def test_limit_overflow_menu_groups() -> None:
+    """
+    A test-case to validate that Discord accepts the maximum number of Overflow Menu
+    Groups. Each group requires a Menu Action Item, so the total Menu Action Item limit
+    is always exceeded alongside the group limit.
+    """
+    res: Response = _overflow_menu(
+        *[
+            OverflowMenuGroup(components=[_menu_item()])
+            for _ in range(OVERFLOW_MENU_GROUP_MAX_COUNT)
+        ]
+    ).execute()
+
+    assert isinstance(res, Response) and res.ok
+
+
+def test_limit_ignores_surrounding_whitespace() -> None:
+    """
+    A test-case to validate that surrounding whitespace does not count toward a limit,
+    as Discord trims it before measuring text.
+    """
+    content: str = f"  {_text(MESSAGE_CONTENT_MAX_LENGTH)}  "
+    title: str = f"\n{_text(EMBED_TITLE_MAX_LENGTH)}\n"
+    label: str = f" {_text(BUTTON_LABEL_MAX_LENGTH)} "
+
+    message: Response = Webhook(
+        url=STRING_URL_WEBHOOK, content=content, embeds=[Embed(title=title)]
+    ).execute()
+    components: Response = _components(
+        ActionRow(components=[_button(label=label)])
+    ).execute()
+
+    assert isinstance(message, Response) and message.ok
+    assert isinstance(components, Response) and components.ok
+
+
+def test_limit_rejects_invalid_types() -> None:
+    """
+    A test-case to validate that a value of the wrong type is rejected before
+    execution.
+    """
+    webhook: Webhook = _message(username=cast(Any, 1337))
+
+    with pytest.raises(ValueError, match="Webhook username is invalid: Expected `str`"):
+        webhook.execute()
+
+
+def test_limit_accepts_empty_values() -> None:
+    """
+    A test-case to validate that empty values which Discord accepts are not rejected
+    before execution.
+    """
+    message: Response = _message(
+        embeds=[
+            Embed(
+                title="",
+                description=STRING_SHORT,
+                footer=EmbedFooter(text=""),
+                author=EmbedAuthor(name=""),
+                fields=[],
+            ),
+            Embed(title=STRING_WORD, fields=[EmbedField(name="", value="")]),
+        ],
+        allowed_mentions=AllowedMentions(roles=[], users=[]),
+    ).execute()
+    components: Response = _components(
+        ActionRow(components=[_button(label="", emoji=Emoji(name=STRING_EMOJI))])
+    ).execute()
+
+    assert isinstance(message, Response) and message.ok
+    assert isinstance(components, Response) and components.ok

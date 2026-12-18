@@ -96,7 +96,8 @@ class Attachment(Struct, kw_only=True):
         Returns:
             self (Attachment): The modified Attachment instance.
         """
-        if len(title) > ATTACHMENT_TITLE_MAX_LENGTH:
+        # Discord trims surrounding whitespace before measuring a title
+        if len(title.strip()) > ATTACHMENT_TITLE_MAX_LENGTH:
             raise ValueError(
                 f"Attachment title must be {ATTACHMENT_TITLE_MAX_LENGTH:,} or fewer characters"
             )

@@ -123,7 +123,6 @@ def test_poll_emoji_validate() -> None:
     assert isinstance(res, Response) and res.ok
 
 
-@pytest.mark.xfail
 def test_poll_answers_validate() -> None:
     """
     A test-case to validate the failure to execute a Webhook with a Poll that has too
@@ -149,10 +148,9 @@ def test_poll_answers_validate() -> None:
             ],
         )
     )
-    res: Response = webhook.execute()
-
     # Webhook execution is expected to fail due to too many answers
-    assert isinstance(res, Response) and res.ok
+    with pytest.raises(ValueError, match="Webhook poll is invalid"):
+        webhook.execute()
 
 
 def test_poll_mutator_branches() -> None:

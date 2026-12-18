@@ -85,7 +85,6 @@ def test_component_action_row() -> None:
     assert isinstance(res, Response) and res.ok
 
 
-@pytest.mark.xfail
 def test_component_action_row_empty() -> None:
     """
     A test-case to validate the creation and execution of a Webhook with an empty
@@ -97,10 +96,9 @@ def test_component_action_row_empty() -> None:
 
     webhook.add_component(action_row)
 
-    res: Response = webhook.execute()
-
     # Webhook execution is expected to fail due to no Components within Action Row
-    assert isinstance(res, Response) and res.ok
+    with pytest.raises(ValueError, match="Webhook components is invalid"):
+        webhook.execute()
 
 
 def test_component_id() -> None:

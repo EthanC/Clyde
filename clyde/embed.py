@@ -50,9 +50,9 @@ class EmbedFooter(Struct, kw_only=True):
         icon_url (UnsetType | str): URL of Footer icon (only supports HTTP(S) and Attachments).
     """
 
-    text: Annotated[
-        str, Meta(min_length=1, max_length=EMBED_FOOTER_TEXT_MAX_LENGTH)
-    ] = msgspec.field()
+    text: Annotated[str, Meta(max_length=EMBED_FOOTER_TEXT_MAX_LENGTH)] = (
+        msgspec.field()
+    )
     """Footer text."""
 
     icon_url: UnsetType | str = msgspec.field(default=UNSET)
@@ -226,9 +226,9 @@ class EmbedAuthor(Struct, kw_only=True):
         icon_url (UnsetType | str): URL of author icon (only supports HTTP(S) and Attachments).
     """
 
-    name: Annotated[
-        str, Meta(min_length=1, max_length=EMBED_AUTHOR_NAME_MAX_LENGTH)
-    ] = msgspec.field()
+    name: Annotated[str, Meta(max_length=EMBED_AUTHOR_NAME_MAX_LENGTH)] = (
+        msgspec.field()
+    )
     """Name of author."""
 
     url: UnsetType | str = msgspec.field(default=UNSET)
@@ -316,14 +316,12 @@ class EmbedField(Struct, kw_only=True):
         inline (UnsetType | bool): Whether or not this field should display inline.
     """
 
-    name: Annotated[str, Meta(min_length=1, max_length=EMBED_FIELD_NAME_MAX_LENGTH)] = (
-        msgspec.field()
-    )
+    name: Annotated[str, Meta(max_length=EMBED_FIELD_NAME_MAX_LENGTH)] = msgspec.field()
     """Name of the field."""
 
-    value: Annotated[
-        str, Meta(min_length=1, max_length=EMBED_FIELD_VALUE_MAX_LENGTH)
-    ] = msgspec.field()
+    value: Annotated[str, Meta(max_length=EMBED_FIELD_VALUE_MAX_LENGTH)] = (
+        msgspec.field()
+    )
     """Value of the field."""
 
     inline: UnsetType | bool = msgspec.field(default=UNSET)
@@ -361,18 +359,16 @@ class Embed(Struct, kw_only=True, dict=True):
         fields (UnsetType | list[EmbedField]): Fields information, max of 25.
     """
 
-    title: (
-        UnsetType
-        | Annotated[str, Meta(min_length=1, max_length=EMBED_TITLE_MAX_LENGTH)]
-    ) = msgspec.field(default=UNSET)
+    title: UnsetType | Annotated[str, Meta(max_length=EMBED_TITLE_MAX_LENGTH)] = (
+        msgspec.field(default=UNSET)
+    )
     """Title of Embed."""
 
     type: Final[str] = msgspec.field(default=EmbedTypes.RICH)
     """The value of EmbedTypes.RICH."""
 
     description: (
-        UnsetType
-        | Annotated[str, Meta(min_length=1, max_length=EMBED_DESCRIPTION_MAX_LENGTH)]
+        UnsetType | Annotated[str, Meta(max_length=EMBED_DESCRIPTION_MAX_LENGTH)]
     ) = msgspec.field(default=UNSET)
     """Description of Embed."""
 
@@ -398,10 +394,7 @@ class Embed(Struct, kw_only=True, dict=True):
     """Author information."""
 
     fields: (
-        UnsetType
-        | Annotated[
-            list[EmbedField], Meta(min_length=1, max_length=EMBED_FIELD_MAX_COUNT)
-        ]
+        UnsetType | Annotated[list[EmbedField], Meta(max_length=EMBED_FIELD_MAX_COUNT)]
     ) = msgspec.field(default=UNSET)
     """Fields information, max of 25."""
 

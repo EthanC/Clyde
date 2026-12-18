@@ -87,10 +87,9 @@ class LinkButton(Button, kw_only=True):
     style: ButtonStyles = msgspec.field(default=ButtonStyles.LINK)
     """The value of ButtonStyles.LINK."""
 
-    label: (
-        UnsetType
-        | Annotated[str, Meta(min_length=1, max_length=BUTTON_LABEL_MAX_LENGTH)]
-    ) = msgspec.field(default=UNSET)
+    label: UnsetType | Annotated[str, Meta(max_length=BUTTON_LABEL_MAX_LENGTH)] = (
+        msgspec.field(default=UNSET)
+    )
     """Text that appears on the Button; max 80 characters."""
 
     url: str = msgspec.field()
