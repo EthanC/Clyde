@@ -2,6 +2,7 @@
 
 ::: clyde.components.action_row
 ::: clyde.components.button
+::: clyde.components.collapsible
 ::: clyde.components.container
 ::: clyde.components.file
 ::: clyde.components.media_gallery

@@ -8,6 +8,8 @@ from niquests import Response
 from clyde import Emoji, Webhook
 from clyde.components import (
     ActionRow,
+    Collapsible,
+    CollapsibleItem,
     Container,
     File,
     LinkButton,
@@ -25,6 +27,7 @@ from clyde.components import (
     UnfurledMediaItem,
 )
 from clyde.components.button import ButtonStyles
+from clyde.components.collapsible import CollapsibleItemComponent
 from clyde.components.container import ContainerComponent
 from clyde.components.overflow_menu import MenuActionItemStyles
 
@@ -179,6 +182,93 @@ def test_component_link_button_empty() -> None:
     res: Response = webhook.execute()
 
     # Webhook execution is expected to fail due to no label or emoji within Link Button
+    assert isinstance(res, Response) and res.ok
+
+
+def test_component_collapsible() -> None:
+    """
+    A test-case to validate the creation and execution of a Webhook with a Collapsible
+    Component.
+    """
+
+    webhook: Webhook = Webhook(url=STRING_URL_WEBHOOK)
+    item: CollapsibleItem = CollapsibleItem(label=STRING_WORD, components=[])
+    collapsible: Collapsible = Collapsible(items=[])
+
+    item.set_label(STRING_EXTRA_SHORT)
+    item.set_description(STRING_SHORT)
+    item.set_expanded(True)
+    item.add_component(TextDisplay(content=STRING_MEDIUM))
+    collapsible.add_item(item)
+    collapsible.add_item(
+        CollapsibleItem(
+            label=STRING_WORD,
+            components=[
+                Section(
+                    components=[TextDisplay(content=STRING_SHORT)],
+                    accessory=Thumbnail(media=UnfurledMediaItem(url=STRING_URL_ICON_1)),
+                ),
+                Seperator(divider=True),
+                MediaGallery(
+                    items=[
+                        MediaGalleryItem(
+                            media=UnfurledMediaItem(url=STRING_URL_IMAGE_1)
+                        )
+                    ]
+                ),
+                ActionRow(
+                    components=[
+                        LinkButton(label=STRING_EXTRA_SHORT, url=STRING_URL_GITHUB)
+                    ]
+                ),
+            ],
+        )
+    )
+    webhook.add_component(TextDisplay(content=STRING_SHORT))
+    webhook.add_component(collapsible)
+
+    collapsible.add_item(
+        CollapsibleItem(
+            label=STRING_WORD, components=[TextDisplay(content=STRING_EXTRA_LONG)]
+        )
+    )
+    collapsible.remove_item(-1)
+
+    res: Response = webhook.execute()
+
+    assert isinstance(res, Response) and res.ok
+
+
+def test_component_collapsible_container() -> None:
+    """
+    A test-case to validate the creation and execution of a Webhook with a Collapsible
+    Component within a Container.
+    """
+
+    webhook: Webhook = Webhook(url=STRING_URL_WEBHOOK)
+    collapsible: Collapsible = Collapsible(
+        items=[
+            CollapsibleItem(
+                label=STRING_EXTRA_SHORT,
+                description=STRING_SHORT,
+                components=[TextDisplay(content=STRING_MEDIUM)],
+            ),
+            CollapsibleItem(
+                label=STRING_WORD,
+                expanded=True,
+                components=[TextDisplay(content=STRING_LONG)],
+            ),
+        ]
+    )
+    container: Container = Container(
+        components=[TextDisplay(content=STRING_SHORT)], accent_color=STRING_COLOR_BLACK
+    )
+
+    container.add_component(collapsible)
+    webhook.add_component(container)
+
+    res: Response = webhook.execute()
+
     assert isinstance(res, Response) and res.ok
 
 
@@ -641,6 +731,64 @@ def test_component_mutator_branches() -> None:
     assert action_row.remove_component(overflow_menu) is action_row
     assert action_row.add_component([overflow_menu]) is action_row
 
+    collapsible_text: list[CollapsibleItemComponent] = [
+        TextDisplay(content=f"Collapsible {index}") for index in range(5)
+    ]
+    collapsible_item: CollapsibleItem = CollapsibleItem(
+        label=STRING_WORD,
+        description=STRING_SHORT,
+        expanded=True,
+        components=collapsible_text[:2],
+    )
+    assert collapsible_item.add_component(collapsible_text[2]) is collapsible_item
+    assert collapsible_item.add_component(collapsible_text[3:]) is collapsible_item
+    assert collapsible_item.remove_component(collapsible_text[0]) is collapsible_item
+    assert collapsible_item.remove_component(0) is collapsible_item
+    assert (
+        collapsible_item.remove_component([collapsible_text[2], collapsible_text[4]])
+        is collapsible_item
+    )
+    assert collapsible_item.components == [collapsible_text[3]]
+    assert collapsible_item.set_label(STRING_EXTRA_SHORT) is collapsible_item
+    assert collapsible_item.remove_description() is collapsible_item
+    assert collapsible_item.description is UNSET
+    assert collapsible_item.set_description(STRING_SHORT) is collapsible_item
+    assert collapsible_item.remove_expanded() is collapsible_item
+    assert collapsible_item.expanded is UNSET
+    assert "expanded" not in msgspec.to_builtins(collapsible_item)
+    assert collapsible_item.set_expanded(True) is collapsible_item
+
+    collapsible_items: list[CollapsibleItem] = [
+        CollapsibleItem(
+            label=f"Item {index}",
+            components=[TextDisplay(content=f"Collapsed {index}")],
+        )
+        for index in range(5)
+    ]
+    collapsible: Collapsible = Collapsible(items=collapsible_items[:2])
+    assert collapsible.add_item(collapsible_items[2]) is collapsible
+    assert collapsible.add_item(collapsible_items[3:]) is collapsible
+    assert collapsible.remove_item(collapsible_items[0]) is collapsible
+    assert collapsible.remove_item(0) is collapsible
+    assert (
+        collapsible.remove_item([collapsible_items[2], collapsible_items[4]])
+        is collapsible
+    )
+    assert collapsible.items == [collapsible_items[3]]
+    assert collapsible.add_item(collapsible_item) is collapsible
+    assert Webhook._strip_internal_fields(msgspec.to_builtins(collapsible)) == {
+        "type": 24,
+        "items": [
+            {"label": "Item 3", "components": [{"type": 10, "content": "Collapsed 3"}]},
+            {
+                "label": STRING_EXTRA_SHORT,
+                "description": STRING_SHORT,
+                "expanded": True,
+                "components": [{"type": 10, "content": "Collapsible 3"}],
+            },
+        ],
+    }
+
     container_text: list[ContainerComponent] = [
         TextDisplay(content=f"Container {index}") for index in range(5)
     ]
@@ -659,6 +807,9 @@ def test_component_mutator_branches() -> None:
     assert container.remove_spoiler() is container
     assert container.spoiler is UNSET
     plain_container = Container(components=[TextDisplay(content="No accent color")])
+    assert plain_container.add_component(collapsible) is plain_container
+    assert plain_container.remove_component(collapsible) is plain_container
+    assert plain_container.add_component([collapsible]) is plain_container
 
     gallery_items: list[MediaGalleryItem] = [
         MediaGalleryItem(media=UnfurledMediaItem(url=url))

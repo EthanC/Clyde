@@ -7,6 +7,7 @@ from msgspec import UNSET, Meta, UnsetType
 
 from clyde.component import Component, ComponentTypes, _ComponentOwner
 from clyde.components.action_row import ActionRow
+from clyde.components.collapsible import Collapsible
 from clyde.components.file import File
 from clyde.components.media_gallery import MediaGallery
 from clyde.components.section import Section
@@ -14,7 +15,7 @@ from clyde.components.seperator import Seperator
 from clyde.components.text_display import TextDisplay
 
 ContainerComponent: TypeAlias = (
-    ActionRow | TextDisplay | Section | MediaGallery | Seperator | File
+    ActionRow | TextDisplay | Section | MediaGallery | Seperator | File | Collapsible
 )
 
 
@@ -31,7 +32,7 @@ class Container(Component, kw_only=True, tag="Container"):
         type (ComponentTypes): The value of ComponentTypes.CONTAINER.
 
         components (list[ContainerComponent]): Components of the type Action Row,
-            Text Display, Section, Media Gallery, Separator, or File.
+            Text Display, Section, Media Gallery, Separator, File, or Collapsible.
 
         accent_color (str | int | None): Color for the accent on the Container.
 
@@ -44,7 +45,7 @@ class Container(Component, kw_only=True, tag="Container"):
     components: Annotated[list[ContainerComponent], Meta(min_length=1)] = (
         msgspec.field()
     )
-    """Components of the type Action Row, Text Display, Section, Media Gallery, Separator, or File"""
+    """Components of the type Action Row, Text Display, Section, Media Gallery, Separator, File, or Collapsible."""
 
     accent_color: UnsetType | str | int = msgspec.field(default=UNSET)
     """Color for the accent on the Container."""
@@ -61,7 +62,8 @@ class Container(Component, kw_only=True, tag="Container"):
         Arguments:
             component (ContainerComponent | list[ContainerComponent]): A Component or list
                 of Components to add to the Container. Components must be of the type
-                Action Row, Text Display, Section, Media Gallery, Separator, or File.
+                Action Row, Text Display, Section, Media Gallery, Separator, File, or
+                Collapsible.
 
         Returns:
             self (Container): The modified Container instance.

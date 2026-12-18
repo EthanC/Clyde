@@ -36,6 +36,8 @@ class ComponentTypes(IntEnum):
 
         CONTAINER (int): Container that visually groups a set of Components.
 
+        COLLAPSIBLE (int): Expandable group of Components.
+
         OVERFLOW_MENU (int): Menu for additional actions.
 
         MENU_ACTION_ITEM (int): Action item for an Overflow Menu.
@@ -67,6 +69,9 @@ class ComponentTypes(IntEnum):
 
     CONTAINER = 17
     """Container that visually groups a set of Components."""
+
+    COLLAPSIBLE = 24
+    """Expandable group of Components."""
 
     OVERFLOW_MENU = 25
     """Menu for additional actions."""
@@ -190,6 +195,20 @@ def _iter_components(components: Iterable[Component]) -> Iterator[Component]:
         if isinstance(groups, list):
             for group in groups:
                 yield from _iter_components(group.components)
+
+        items: list[object] | None = cast(
+            list[object] | None, getattr(component, "items", None)
+        )
+
+        if isinstance(items, list):
+            for item in items:
+                # Media Gallery Items are not groupings and hold no child Components
+                item_components: list[Component] | None = cast(
+                    list[Component] | None, getattr(item, "components", None)
+                )
+
+                if isinstance(item_components, list):
+                    yield from _iter_components(item_components)
 
 
 def _count_components(components: Iterable[Component]) -> int:

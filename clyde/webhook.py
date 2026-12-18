@@ -28,6 +28,7 @@ from clyde.component import (
     _unregister_component_owner,
 )
 from clyde.components.action_row import ActionRow
+from clyde.components.collapsible import Collapsible
 from clyde.components.container import Container
 from clyde.components.file import File
 from clyde.components.media_gallery import MediaGallery
@@ -48,7 +49,14 @@ from clyde.transport import RequestPolicy, _RequestBudget
 from clyde.validation import Validation
 
 TopLevelComponent: TypeAlias = (
-    ActionRow | Container | File | MediaGallery | Section | Seperator | TextDisplay
+    ActionRow
+    | Collapsible
+    | Container
+    | File
+    | MediaGallery
+    | Section
+    | Seperator
+    | TextDisplay
 )
 TopLevelComponents: TypeAlias = list[TopLevelComponent]
 _Avatar: TypeAlias = UnsetType | None | str | bytes | Path

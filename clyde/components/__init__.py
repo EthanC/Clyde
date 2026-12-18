@@ -2,6 +2,7 @@
 
 from clyde.components.action_row import ActionRow
 from clyde.components.button import LinkButton
+from clyde.components.collapsible import Collapsible, CollapsibleItem
 from clyde.components.container import Container
 from clyde.components.file import File
 from clyde.components.media_gallery import MediaGallery, MediaGalleryItem
@@ -18,6 +19,8 @@ from clyde.components.unfurled_media_item import UnfurledMediaItem
 
 __all__: list[str] = [
     "ActionRow",
+    "Collapsible",
+    "CollapsibleItem",
     "Container",
     "File",
     "LinkButton",

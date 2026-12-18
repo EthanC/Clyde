@@ -12,6 +12,8 @@ from msgspec import UNSET, UnsetType
 from clyde import TopLevelComponent, Webhook
 from clyde.components import (
     ActionRow,
+    Collapsible,
+    CollapsibleItem,
     Container,
     LinkButton,
     LinkMenuActionItem,
@@ -23,6 +25,7 @@ from clyde.components import (
     TextDisplay,
     UnfurledMediaItem,
 )
+from clyde.components.collapsible import CollapsibleItemComponent
 from clyde.components.container import ContainerComponent
 from clyde.webhook import MessageFlags
 
@@ -46,6 +49,14 @@ def menu_group(count: int, prefix: str = "Item") -> OverflowMenuGroup:
             LinkMenuActionItem(label=f"{prefix} {index}", url="https://discord.com")
             for index in range(count)
         ]
+    )
+
+
+def collapsible_item(count: int, prefix: str = "Collapsed") -> CollapsibleItem:
+    """Create a Collapsible Item of distinct Text Display Components for limit tests."""
+    return CollapsibleItem(
+        label=prefix,
+        components=cast(list[CollapsibleItemComponent], text_components(count, prefix)),
     )
 
 
@@ -136,6 +147,120 @@ def test_component_count_includes_menu_action_items_but_not_groups() -> None:
         overflow_menu.add_group(menu_group(1, "Rejected"))
 
     assert len(overflow_menu.groups) == 3
+
+
+def test_component_count_includes_collapsible_children_but_not_items() -> None:
+    """Count a Collapsible and every nested Component while ignoring its items."""
+    section_item: CollapsibleItem = CollapsibleItem(
+        label="First",
+        components=[
+            Section(
+                components=[TextDisplay(content="Section")], accessory=link_button()
+            )
+        ],
+    )
+    collapsible: Collapsible = Collapsible(
+        items=[section_item, collapsible_item(2, "Second")]
+    )
+    container: Container = Container(components=[collapsible])
+    webhook: Webhook = Webhook(url=WEBHOOK_URL)
+
+    assert webhook.add_component([container, *text_components(33)]) is webhook
+
+    with pytest.raises(ValueError, match="40 total Components"):
+        webhook.add_component(TextDisplay(content="Too many"))
+
+    with pytest.raises(ValueError, match="40 total Components"):
+        collapsible.add_item(collapsible_item(1, "Rejected"))
+
+    assert len(collapsible.items) == 2
+    assert collapsible.remove_item(1) is collapsible
+    assert (
+        collapsible.add_item(
+            [collapsible_item(1, "Third"), collapsible_item(1, "Fourth")]
+        )
+        is collapsible
+    )
+
+    with pytest.raises(ValueError, match="40 total Components"):
+        collapsible.add_item(collapsible_item(1, "Rejected"))
+
+    assert len(collapsible.items) == 3
+    assert collapsible.remove_item(section_item) is collapsible
+    assert webhook.add_component(text_components(3, "Reclaimed")) is webhook
+
+    with pytest.raises(ValueError, match="40 total Components"):
+        webhook.add_component(TextDisplay(content="Too many"))
+
+
+def test_collapsible_item_addition_validates_limits_atomically() -> None:
+    """Reject item additions against every message containing the item's Collapsibles."""
+    standalone: CollapsibleItem = collapsible_item(1, "Standalone")
+
+    assert standalone.add_component(TextDisplay(content="Detached")) is standalone
+    assert standalone.__dict__["_clyde_collapsibles"] == []
+
+    item: CollapsibleItem = collapsible_item(1)
+    webhook: Webhook = Webhook(url=WEBHOOK_URL)
+    webhook.add_component([Collapsible(items=[item]), *text_components(37)])
+    addition: TextDisplay = TextDisplay(content="Fortieth")
+
+    assert item.add_component(addition) is item
+    assert len(addition.__dict__["_clyde_webhook_owners"]) == 1
+
+    with pytest.raises(ValueError, match="40 total Components"):
+        item.add_component(TextDisplay(content="Rejected"))
+
+    assert len(item.components) == 2
+    assert "_clyde_collapsibles" not in msgspec.to_builtins(item)
+    assert item.remove_component(addition) is item
+    assert addition.__dict__["_clyde_webhook_owners"] == []
+    assert webhook.add_component(TextDisplay(content="Reclaimed")) is webhook
+
+    with pytest.raises(ValueError, match="40 total Components"):
+        item.add_component(TextDisplay(content="Rejected"))
+
+    shared: CollapsibleItem = collapsible_item(1, "Shared")
+    roomy: Collapsible = Collapsible(items=[shared])
+    full: Collapsible = Collapsible(items=[shared])
+    roomy_webhook: Webhook = Webhook(url=WEBHOOK_URL).add_component(roomy)
+    full_webhook: Webhook = Webhook(url=WEBHOOK_URL).add_component(
+        [full, *text_components(38, "Full")]
+    )
+
+    with pytest.raises(ValueError, match="40 total Components"):
+        shared.add_component(TextDisplay(content="Rejected"))
+
+    assert roomy.items[0] is full.items[0]
+    assert len(shared.components) == 1
+    assert full.remove_item(shared) is full
+    assert shared.add_component(TextDisplay(content="Allowed")) is shared
+    assert len(shared.__dict__["_clyde_collapsibles"]) == 1
+    assert roomy_webhook.components == [roomy]
+    assert full_webhook.add_component(TextDisplay(content="Reclaimed")) is full_webhook
+
+    repeated_item: CollapsibleItem = collapsible_item(1, "Repeated")
+    repeated: Collapsible = Collapsible(items=[repeated_item])
+    repeated_webhook: Webhook = Webhook(url=WEBHOOK_URL).add_component(
+        [repeated, repeated, *text_components(35)]
+    )
+
+    with pytest.raises(ValueError, match="40 total Components"):
+        repeated_item.add_component(TextDisplay(content="Adds two occurrences"))
+
+    assert len(repeated_item.components) == 1
+    assert repeated_webhook.remove_component(repeated) is repeated_webhook
+    assert repeated_item.add_component(TextDisplay(content="Adds one occurrence"))
+
+    orphan: CollapsibleItem = collapsible_item(1, "Orphan")
+    expired: Collapsible = Collapsible(items=[orphan])
+    expired_reference: ReferenceType[Collapsible] = ref(expired)
+    del expired
+    collect()
+
+    assert expired_reference() is None
+    assert orphan.add_component(TextDisplay(content="Allowed")) is orphan
+    assert orphan.__dict__["_clyde_collapsibles"] == []
 
 
 def test_overflow_menu_limits_total_menu_action_items() -> None:
@@ -461,6 +586,20 @@ def test_pre_send_validation_catches_overflow_menu_group_mutation() -> None:
         webhook._validate()
 
     assert group.remove_component(-1) is group
+    webhook._validate()
+
+
+def test_pre_send_validation_catches_collapsible_item_mutation() -> None:
+    """Retain a pre-request fallback for direct Collapsible Item mutations."""
+    item: CollapsibleItem = collapsible_item(1)
+    webhook: Webhook = Webhook(url=WEBHOOK_URL)
+    webhook.add_component([Collapsible(items=[item]), *text_components(38)])
+    item.components.append(TextDisplay(content="Direct mutation"))
+
+    with pytest.raises(ValueError, match="40 total Components"):
+        webhook._validate()
+
+    assert item.remove_component(-1) is item
     webhook._validate()
 
 
