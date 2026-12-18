@@ -9,6 +9,7 @@ from msgspec import UNSET, Meta, Struct, UnsetType
 from clyde.constants import (
     POLL_ANSWER_MAX_COUNT,
     POLL_ANSWER_TEXT_MAX_LENGTH,
+    POLL_DURATION_MAX_VALUE,
     POLL_QUESTION_TEXT_MAX_LENGTH,
 )
 from clyde.emoji import Emoji
@@ -184,8 +185,8 @@ class Poll(Struct, kw_only=True):
 
         answers (list[PollAnswer]): Each of the answers available in the poll.
 
-        duration (UnsetType | int): Number of hours the poll should be open for, up to
-            32 days. Defaults to 24.
+        duration (UnsetType | int): Number of hours the poll should be open for, from 1
+            up to 768 (32 days). Defaults to 24.
 
         allow_multiselect (UnsetType | bool): Whether a user can select multiple answers.
 
@@ -201,8 +202,10 @@ class Poll(Struct, kw_only=True):
     ] = msgspec.field()
     """Each of the answers available in the poll."""
 
-    duration: UnsetType | int = msgspec.field(default=UNSET)
-    """Number of hours the poll should be open for, up to 32 days. Defaults to 24."""
+    duration: UnsetType | Annotated[int, Meta(ge=1, le=POLL_DURATION_MAX_VALUE)] = (
+        msgspec.field(default=UNSET)
+    )
+    """Number of hours the poll should be open for, from 1 up to 768 (32 days). Defaults to 24."""
 
     allow_multiselect: UnsetType | bool = msgspec.field(default=UNSET)
     """Whether a user can select multiple answers."""
@@ -265,7 +268,7 @@ class Poll(Struct, kw_only=True):
         Set the number of hours the Poll should be open for.
 
         Arguments:
-            duration (int): Number of hours, up to 32 days.
+            duration (int): Number of hours, from 1 up to 768 (32 days).
 
         Returns:
             self (Poll): The modified Poll instance.

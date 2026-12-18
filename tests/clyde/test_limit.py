@@ -69,6 +69,7 @@ from clyde.constants import (
     OVERFLOW_MENU_GROUP_MAX_COUNT,
     POLL_ANSWER_MAX_COUNT,
     POLL_ANSWER_TEXT_MAX_LENGTH,
+    POLL_DURATION_MAX_VALUE,
     POLL_QUESTION_TEXT_MAX_LENGTH,
     SECTION_COMPONENT_MAX_COUNT,
     TEXT_DISPLAY_CONTENT_MAX_LENGTH,
@@ -142,7 +143,10 @@ def _embed(**fields: Any) -> Webhook:
 
 
 def _poll(
-    question: str = STRING_WORD, answer: str = STRING_WORD, answers: int = 1
+    question: str = STRING_WORD,
+    answer: str = STRING_WORD,
+    answers: int = 1,
+    **fields: Any,
 ) -> Webhook:
     """Return a Webhook that sends a Poll."""
     return Webhook(
@@ -153,6 +157,7 @@ def _poll(
                 PollAnswer(poll_media=PollMediaAnswer(text=answer))
                 for _ in range(answers)
             ],
+            **fields,
         ),
     )
 
@@ -293,6 +298,11 @@ LIMITS: list[Any] = [
         POLL_ANSWER_MAX_COUNT,
         lambda size: _poll(answers=size),
         id="POLL_ANSWER_MAX_COUNT",
+    ),
+    pytest.param(
+        POLL_DURATION_MAX_VALUE,
+        lambda size: _poll(duration=size),
+        id="POLL_DURATION_MAX_VALUE",
     ),
     pytest.param(
         COMPONENT_ID_MAX_VALUE,
@@ -560,6 +570,19 @@ def test_limit_measures_media_alt_text_as_sent() -> None:
 
     with pytest.raises(ValueError, match="Webhook components is invalid"):
         _media_gallery(f" {_text(MEDIA_GALLERY_ITEM_DESCRIPTION_MAX_LENGTH)}").execute()
+
+
+def test_limit_poll_duration_minimum() -> None:
+    """
+    A test-case to validate that Discord accepts a Poll which is open for one hour, and
+    that a shorter duration is rejected before execution.
+    """
+    res: Response = _poll(duration=1).execute()
+
+    assert isinstance(res, Response) and res.ok
+
+    with pytest.raises(ValueError, match="Webhook poll is invalid: .* >= 1"):
+        _poll(duration=0).execute()
 
 
 def test_limit_color_range() -> None:

@@ -187,6 +187,13 @@ Maximum number of answers allowed in a Poll.
 https://docs.discord.com/developers/resources/poll#poll-create-request-object
 """
 
+POLL_DURATION_MAX_VALUE: Final[int] = 768
+"""
+Maximum number of hours a Poll can be open for, which is 32 days.
+
+https://docs.discord.com/developers/resources/poll#poll-create-request-object
+"""
+
 COMPONENT_ID_MAX_VALUE: Final[int] = 2**31 - 1
 """
 Maximum value allowed for the identifier of a Component.
