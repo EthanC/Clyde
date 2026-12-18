@@ -1205,7 +1205,7 @@ def test_webhook_edit_validation_branches() -> None:
     )
     invalid_components.add_attachment("component.txt", b"Component attachment")
     invalid_components.add_component(TextDisplay(content=STRING_SHORT))
-    with pytest.raises(ValueError, match=r"non-null content, embeds, files\[n\], poll"):
+    with pytest.raises(ValueError, match="non-null content, embeds, poll$"):
         invalid_components.execute()
 
     assert editor.retain_attachment(attachment_id, description="First") is editor

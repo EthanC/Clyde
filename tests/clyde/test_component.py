@@ -272,6 +272,44 @@ def test_component_collapsible_container() -> None:
     assert isinstance(res, Response) and res.ok
 
 
+def test_component_collapsible_file() -> None:
+    """
+    A test-case to validate the creation and execution of a Webhook with a File
+    Component within a Collapsible Component.
+    """
+
+    webhook: Webhook = Webhook(url=STRING_URL_WEBHOOK)
+    webhook.set_wait(True)
+    webhook.add_attachment("collapsible.txt", b"Collapsible attachment")
+    webhook.add_component(
+        Collapsible(
+            items=[
+                CollapsibleItem(
+                    label=STRING_EXTRA_SHORT,
+                    expanded=True,
+                    components=[
+                        TextDisplay(content=STRING_SHORT),
+                        File(
+                            file=UnfurledMediaItem(url="attachment://collapsible.txt")
+                        ),
+                    ],
+                )
+            ]
+        )
+    )
+
+    res: Response = webhook.execute()
+    data: dict = res.json()
+
+    assert isinstance(res, Response) and res.ok
+    assert data["components"][0]["type"] == 24
+
+    file_data: dict = data["components"][0]["items"][0]["components"][1]
+
+    assert file_data["type"] == 13
+    assert file_data["name"] == "collapsible.txt"
+
+
 def test_component_container() -> None:
     """
     A test-case to validate the creation and execution of a Webhook with a Container
@@ -880,8 +918,9 @@ def test_component_mutator_branches() -> None:
     assert file.spoiler is UNSET
 
     webhook: Webhook = Webhook(url=STRING_URL_WEBHOOK)
+    webhook.add_attachment("component.txt", b"Component attachment")
     webhook.add_component(
-        [action_row, container, plain_container, gallery, section, seperator]
+        [action_row, container, plain_container, gallery, section, seperator, file]
     )
     res: Response = webhook.execute()
 

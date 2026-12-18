@@ -1121,6 +1121,9 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
         """
         Add a file Attachment to the Webhook instance.
 
+        In a Components V2 message, an Attachment is only displayed when a Component
+        references it using the ``attachment://<filename>`` syntax.
+
         Arguments:
             filename (str): Name of the file to attach.
 
@@ -1427,7 +1430,6 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
         incompatible_fields: dict[str, Any] = {
             "content": self.content,
             "embeds": self.embeds,
-            "files[n]": self._valid_attachments(),
             "poll": self.poll,
         }
         incompatible_fields = {
