@@ -41,6 +41,7 @@ from clyde.constants import (
     ALLOWED_MENTIONS_USER_MAX_COUNT,
     ATTACHMENT_DESCRIPTION_MAX_LENGTH,
     ATTACHMENT_TITLE_MAX_LENGTH,
+    ATTACHMENT_URL_SCHEME,
     AUDIT_LOG_REASON_MAX_LENGTH,
     MESSAGE_ACTION_ROW_MAX_COUNT,
     MESSAGE_COMPONENT_MAX_COUNT,
@@ -1560,6 +1561,16 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
             for nested_component in _iter_components(self.components):
                 if isinstance(nested_component, OverflowMenu):
                     nested_component._validate_item_count(nested_component.groups)
+                elif isinstance(nested_component, File):
+                    file_url: UnsetType | str = nested_component.file.url
+
+                    if not (
+                        isinstance(file_url, str)
+                        and file_url.startswith(ATTACHMENT_URL_SCHEME)
+                    ):
+                        raise ValueError(
+                            f"File Components only support {ATTACHMENT_URL_SCHEME}<filename> references"
+                        )
 
                 component_id: UnsetType | int = nested_component.id
 

@@ -25,6 +25,7 @@ from clyde.components import (
     Collapsible,
     CollapsibleItem,
     Container,
+    File,
     LinkButton,
     LinkMenuActionItem,
     MediaGallery,
@@ -40,6 +41,7 @@ from clyde.constants import (
     ACTION_ROW_COMPONENT_MAX_COUNT,
     ALLOWED_MENTIONS_ROLE_MAX_COUNT,
     ALLOWED_MENTIONS_USER_MAX_COUNT,
+    ATTACHMENT_URL_SCHEME,
     BUTTON_LABEL_MAX_LENGTH,
     BUTTON_URL_MAX_LENGTH,
     COLLAPSIBLE_ITEM_DESCRIPTION_MAX_LENGTH,
@@ -608,6 +610,30 @@ def test_limit_legacy_action_rows_edit() -> None:
 
     assert isinstance(res, Response) and res.ok
     assert len(res.json()["components"]) == MESSAGE_ACTION_ROW_MAX_COUNT + 1
+
+
+def test_limit_file_attachment_scheme() -> None:
+    """
+    A test-case to validate that Discord accepts a File Component which references an
+    uploaded file, and that any other URL is rejected before execution.
+    """
+    filename: str = "limit.txt"
+
+    res: Response = (
+        _components(
+            File(file=UnfurledMediaItem(url=f"{ATTACHMENT_URL_SCHEME}{filename}"))
+        )
+        .add_attachment(filename, STRING_SHORT.encode())
+        .execute()
+    )
+
+    assert isinstance(res, Response) and res.ok
+
+    for file in (UnfurledMediaItem(url=STRING_URL_IMAGE_1), UnfurledMediaItem()):
+        with pytest.raises(
+            ValueError, match="File Components only support attachment://"
+        ):
+            _components(File(file=file)).execute()
 
 
 def test_limit_poll_duration_minimum() -> None:

@@ -87,6 +87,14 @@ Maximum number of user IDs allowed in an Allowed Mentions object.
 https://docs.discord.com/developers/resources/message#allowed-mentions-object
 """
 
+ATTACHMENT_URL_SCHEME: Final[str] = "attachment://"
+"""
+URL scheme that references a file uploaded with the message by its filename. A File
+Component only supports URLs with this scheme.
+
+https://docs.discord.com/developers/reference#uploading-files
+"""
+
 ATTACHMENT_TITLE_MAX_LENGTH: Final[int] = 1024
 """
 Maximum number of characters allowed in an Attachment title.
