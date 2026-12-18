@@ -720,8 +720,8 @@ def test_component_mutator_branches() -> None:
     buttons: list[LinkButton] = [
         LinkButton(label=f"Link {index}", url=STRING_URL_GITHUB) for index in range(5)
     ]
-    action_row: ActionRow = ActionRow(components=buttons[:3])
-    assert action_row.add_component(buttons[3:]) is action_row
+    action_row: ActionRow = ActionRow(components=[*buttons[:3]])
+    assert action_row.add_component([*buttons[3:]]) is action_row
     assert action_row.remove_component(buttons[0]) is action_row
     assert action_row.remove_component(0) is action_row
     assert action_row.remove_component([buttons[2], buttons[4]]) is action_row
