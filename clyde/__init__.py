@@ -25,6 +25,7 @@ from clyde.emoji import Emoji
 from clyde.markdown import (
     AnsiBackgroundColors,
     AnsiColors,
+    CodeBlockLanguages,
     GuildNavigationTypes,
     Markdown,
 )
@@ -53,6 +54,7 @@ __all__: list[str] = [
     "Emoji",
     "AnsiBackgroundColors",
     "AnsiColors",
+    "CodeBlockLanguages",
     "GuildNavigationTypes",
     "Markdown",
     "Message",

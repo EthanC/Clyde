@@ -16,6 +16,7 @@ from clyde import (
     AnsiBackgroundColors,
     AnsiColors,
     Attachment,
+    CodeBlockLanguages,
     Embed,
     GuildNavigationTypes,
     Markdown,
@@ -1163,7 +1164,32 @@ def test_webhook_ansi() -> None:
         + Markdown.ansi(STRING_WORD, color=AnsiColors.GREEN)
     )
 
-    content: str = Markdown.code_block("\n".join(lines), "ansi")
+    content: str = Markdown.code_block("\n".join(lines), CodeBlockLanguages.ANSI)
+
+    webhook.set_content(content)
+
+    res: Response = webhook.execute()
+    message: dict = res.json()
+
+    assert isinstance(res, Response) and res.ok
+    assert message["content"] == content
+
+
+def test_webhook_code_block_languages() -> None:
+    """
+    A test-case to validate that Discord accepts and returns a code block for
+    every known syntax highlighting language unchanged.
+    """
+    webhook: Webhook = Webhook(url=STRING_URL_WEBHOOK).set_wait(True)
+
+    blocks: list[str] = []
+
+    for language in CodeBlockLanguages:
+        blocks.append(
+            Markdown.code_block(f'{language.value} = "{STRING_WORD}" // 1', language)
+        )
+
+    content: str = "\n".join(blocks)
 
     webhook.set_content(content)
 

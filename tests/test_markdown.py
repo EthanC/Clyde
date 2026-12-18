@@ -2,7 +2,13 @@ from typing import cast
 
 import pytest
 
-from clyde import AnsiBackgroundColors, AnsiColors, GuildNavigationTypes, Markdown
+from clyde import (
+    AnsiBackgroundColors,
+    AnsiColors,
+    CodeBlockLanguages,
+    GuildNavigationTypes,
+    Markdown,
+)
 
 
 def test_bulleted_list_indentation() -> None:
@@ -262,5 +268,18 @@ def test_code_block() -> None:
     assert Markdown.code_block("Clyde") == "```\nClyde\n```"
     assert Markdown.code_block("Clyde", "python") == "```python\nClyde\n```"
     assert (
-        Markdown.code_block(content, "ansi") == "```ansi\n\u001b[36mClyde\u001b[0m\n```"
+        Markdown.code_block("Clyde", CodeBlockLanguages.PYTHON)
+        == "```python\nClyde\n```"
     )
+    assert (
+        Markdown.code_block(content, CodeBlockLanguages.ANSI)
+        == "```ansi\n\u001b[36mClyde\u001b[0m\n```"
+    )
+
+
+def test_code_block_languages() -> None:
+    """Format a code block with every known syntax highlighting language."""
+    for language in CodeBlockLanguages:
+        assert (
+            Markdown.code_block("Clyde", language) == f"```{language.value}\nClyde\n```"
+        )

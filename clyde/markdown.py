@@ -146,6 +146,214 @@ class AnsiBackgroundColors(StrEnum):
     """White background."""
 
 
+class CodeBlockLanguages(StrEnum):
+    """
+    Define the known syntax highlighting languages of a Discord code block.
+
+    Discord highlights code blocks with highlight.js. This list is not exhaustive, any
+    other highlight.js language name or alias can be provided as a string instead.
+    Mobile clients highlight fewer languages than desktop and web clients.
+
+    https://highlightjs.readthedocs.io/en/latest/supported-languages.html
+
+    Attributes:
+        ANSI (str): ANSI colors and styles, as formatted by ``Markdown.ansi``.
+
+        BASH (str): Bash.
+
+        C (str): C.
+
+        CPP (str): C++.
+
+        CSHARP (str): C#.
+
+        CSS (str): CSS.
+
+        DIFF (str): Diff.
+
+        GO (str): Go.
+
+        GRAPHQL (str): GraphQL.
+
+        HTML (str): HTML.
+
+        INI (str): INI.
+
+        JAVA (str): Java.
+
+        JAVASCRIPT (str): JavaScript.
+
+        JSON (str): JSON.
+
+        KOTLIN (str): Kotlin.
+
+        LESS (str): Less.
+
+        LUA (str): Lua.
+
+        MAKEFILE (str): Makefile.
+
+        MARKDOWN (str): Markdown.
+
+        OBJECTIVEC (str): Objective-C.
+
+        PERL (str): Perl.
+
+        PHP (str): PHP.
+
+        PHP_TEMPLATE (str): PHP template.
+
+        PLAINTEXT (str): Plain text, without highlighting.
+
+        PYTHON (str): Python.
+
+        PYTHON_REPL (str): Python REPL session.
+
+        R (str): R.
+
+        RUBY (str): Ruby.
+
+        RUST (str): Rust.
+
+        SCSS (str): SCSS.
+
+        SHELL (str): Shell session.
+
+        SQL (str): SQL.
+
+        SWIFT (str): Swift.
+
+        TOML (str): TOML.
+
+        TYPESCRIPT (str): TypeScript.
+
+        VBNET (str): Visual Basic .NET.
+
+        WASM (str): WebAssembly.
+
+        XML (str): XML.
+
+        YAML (str): YAML.
+    """
+
+    ANSI = "ansi"
+    """ANSI colors and styles, as formatted by ``Markdown.ansi``."""
+
+    BASH = "bash"
+    """Bash."""
+
+    C = "c"
+    """C."""
+
+    CPP = "cpp"
+    """C++."""
+
+    CSHARP = "csharp"
+    """C#."""
+
+    CSS = "css"
+    """CSS."""
+
+    DIFF = "diff"
+    """Diff."""
+
+    GO = "go"
+    """Go."""
+
+    GRAPHQL = "graphql"
+    """GraphQL."""
+
+    HTML = "html"
+    """HTML."""
+
+    INI = "ini"
+    """INI."""
+
+    JAVA = "java"
+    """Java."""
+
+    JAVASCRIPT = "javascript"
+    """JavaScript."""
+
+    JSON = "json"
+    """JSON."""
+
+    KOTLIN = "kotlin"
+    """Kotlin."""
+
+    LESS = "less"
+    """Less."""
+
+    LUA = "lua"
+    """Lua."""
+
+    MAKEFILE = "makefile"
+    """Makefile."""
+
+    MARKDOWN = "markdown"
+    """Markdown."""
+
+    OBJECTIVEC = "objectivec"
+    """Objective-C."""
+
+    PERL = "perl"
+    """Perl."""
+
+    PHP = "php"
+    """PHP."""
+
+    PHP_TEMPLATE = "php-template"
+    """PHP template."""
+
+    PLAINTEXT = "plaintext"
+    """Plain text, without highlighting."""
+
+    PYTHON = "python"
+    """Python."""
+
+    PYTHON_REPL = "python-repl"
+    """Python REPL session."""
+
+    R = "r"
+    """R."""
+
+    RUBY = "ruby"
+    """Ruby."""
+
+    RUST = "rust"
+    """Rust."""
+
+    SCSS = "scss"
+    """SCSS."""
+
+    SHELL = "shell"
+    """Shell session."""
+
+    SQL = "sql"
+    """SQL."""
+
+    SWIFT = "swift"
+    """Swift."""
+
+    TOML = "toml"
+    """TOML."""
+
+    TYPESCRIPT = "typescript"
+    """TypeScript."""
+
+    VBNET = "vbnet"
+    """Visual Basic .NET."""
+
+    WASM = "wasm"
+    """WebAssembly."""
+
+    XML = "xml"
+    """XML."""
+
+    YAML = "yaml"
+    """YAML."""
+
+
 class Markdown:
     """
     Define static methods for applying Discord-flavored Markdown formatting.
@@ -228,14 +436,18 @@ class Markdown:
         return f"`{content}`"
 
     @staticmethod
-    def code_block(content: str, highlight: str | None = None) -> str:
+    def code_block(
+        content: str, highlight: CodeBlockLanguages | str | None = None
+    ) -> str:
         """
         Format the provided content as a code block.
 
         Arguments:
             content (str): The content to format.
-            highlight (str | None): The language for syntax highlighting. Use ``ansi``
-                to render content formatted by ``Markdown.ansi``.
+
+            highlight (CodeBlockLanguages | str | None): The language for syntax
+                highlighting. Use ``CodeBlockLanguages.ANSI`` to render content
+                formatted by ``Markdown.ansi``.
 
         Returns:
             content (str): Content formatted as a code block.
@@ -258,9 +470,9 @@ class Markdown:
         Format the provided content with ANSI colors and styles.
 
         ANSI formatting renders only inside a code block highlighted as ``ansi``, such
-        as one from ``Markdown.code_block(content, "ansi")``. All formatting is reset
-        after the content, so place formatted content side by side instead of nesting
-        it.
+        as one from ``Markdown.code_block(content, CodeBlockLanguages.ANSI)``. All
+        formatting is reset after the content, so place formatted content side by side
+        instead of nesting it.
 
         https://gist.github.com/kkrypt0nn/a02506f3712ff2d1c8ca7c9e0aed7c06
 
