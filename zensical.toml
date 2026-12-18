@@ -20,3 +20,4 @@ paths = ["clyde"]
 docstring_style = "google"
 inherited_members = true
 show_source = false
+extensions = ["extensions/screenshots.py"]
