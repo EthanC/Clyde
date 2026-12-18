@@ -19,7 +19,7 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v7.0.1
       - name: Install uv
-        uses: astral-sh/setup-uv@v10.2.0
+        uses: astral-sh/setup-uv@v10.4.2
       - name: Install Python
         run: uv python install
       - name: Install Dependencies
@@ -54,7 +54,7 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v7.0.1
       - name: Install uv
-        uses: astral-sh/setup-uv@v10.2.0
+        uses: astral-sh/setup-uv@v10.4.2
       - name: Install Python
         run: uv python install
       - name: Install Dependencies
@@ -62,7 +62,7 @@ jobs:
       - name: Build Documentation
         run: uv run zensical build --clean
       - name: Upload Documentation
-        uses: actions/upload-pages-artifact@v5.0.0
+        uses: actions/upload-pages-artifact@v5.0.1
         with:
           path: site
       - name: Deploy Documentation

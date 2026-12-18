@@ -1,11 +1,11 @@
 """Define public transport limits and delivery failure types."""
 
 from asyncio import timeout
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from math import isfinite
 from time import monotonic
-from typing import AsyncIterator
 
 from niquests import HTTPError, Response, Timeout
 
@@ -133,7 +133,7 @@ class _RequestBudget:
             )
 
     @asynccontextmanager
-    async def limit(self) -> AsyncIterator[None]:
+    async def limit(self) -> AsyncGenerator[None]:
         """Enforce an async deadline while preserving external cancellation."""
         deadline = timeout(self.remaining())
         try:

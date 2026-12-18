@@ -124,7 +124,9 @@ def test_policy_defaults_and_immutability() -> None:
 def test_existing_calls_keep_transport_defaults(
     transport: Transport, asynchronous: bool, explicit_default: bool
 ) -> None:
-    kwargs = {"request_policy": RequestPolicy()} if explicit_default else {}
+    kwargs: dict[str, Any] = (
+        {"request_policy": RequestPolicy()} if explicit_default else {}
+    )
     result = invoke(asynchronous, **kwargs)
     session = transport.session(asynchronous)
     assert result is session.request.return_value
