@@ -12,6 +12,13 @@ Maximum number of characters allowed in an Attachment description.
 https://docs.discord.com/developers/resources/message#attachment-object
 """
 
+ATTACHMENT_TITLE_MAX_LENGTH: Final[int] = 1024
+"""
+Maximum number of characters allowed in an Attachment title.
+
+https://docs.discord.com/developers/resources/message#attachment-object
+"""
+
 WEBHOOK_FILE_UPLOAD_MAX_SIZE: Final[int] = 20 * 1024 * 1024
 """
 Maximum combined size in bytes of files uploaded by a Webhook request.

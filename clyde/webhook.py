@@ -38,6 +38,7 @@ from clyde.components.seperator import Seperator
 from clyde.components.text_display import TextDisplay
 from clyde.constants import (
     ATTACHMENT_DESCRIPTION_MAX_LENGTH,
+    ATTACHMENT_TITLE_MAX_LENGTH,
     MESSAGE_COMPONENT_MAX_COUNT,
     MESSAGE_EMBED_MAX_COUNT,
     WEBHOOK_FILE_UPLOAD_MAX_SIZE,
@@ -114,6 +115,11 @@ class _AttachmentRequest(Struct, kw_only=True):
 
     filename: UnsetType | str = msgspec.field(default=UNSET)
     """Name of a newly uploaded file, or the current name of a retained Attachment."""
+
+    title: UnsetType | Annotated[str, Meta(max_length=ATTACHMENT_TITLE_MAX_LENGTH)] = (
+        msgspec.field(default=UNSET)
+    )
+    """Title of a newly uploaded file."""
 
     description: (
         UnsetType | Annotated[str, Meta(max_length=ATTACHMENT_DESCRIPTION_MAX_LENGTH)]
@@ -1177,6 +1183,7 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
         *,
         spoiler: bool = False,
         description: UnsetType | str = UNSET,
+        title: UnsetType | str = UNSET,
     ) -> "Webhook":
         """
         Add a file Attachment to the Webhook instance.
@@ -1194,6 +1201,8 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
 
             description (str): Description or alt text for the file.
 
+            title (str): Title of the file, displayed in place of its filename.
+
         Returns:
             self (Webhook): The modified Webhook instance.
         """
@@ -1202,6 +1211,9 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
                 content = handle.read()
 
         attachment: Attachment = Attachment(filename=filename, content=content)
+
+        if isinstance(title, str):
+            attachment.set_title(title)
 
         if isinstance(description, str):
             attachment.set_description(description)
@@ -1714,6 +1726,7 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
         return _AttachmentRequest(
             id=attachment_id,
             filename=attachment.filename,
+            title=attachment.title,
             description=attachment.description,
             is_spoiler=attachment.spoiler,
         )

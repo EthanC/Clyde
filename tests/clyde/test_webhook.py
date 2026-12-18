@@ -25,7 +25,7 @@ from clyde import (
     Webhook,
 )
 from clyde.components import File, TextDisplay, UnfurledMediaItem
-from clyde.constants import WEBHOOK_FILE_UPLOAD_MAX_SIZE
+from clyde.constants import ATTACHMENT_TITLE_MAX_LENGTH, WEBHOOK_FILE_UPLOAD_MAX_SIZE
 from clyde.webhook import MessageFlags
 
 from .constants import (
@@ -834,6 +834,32 @@ def test_webhook_add_attachment_plaintext() -> None:
     assert isinstance(res, Response) and res.ok
 
 
+def test_webhook_add_attachment_title() -> None:
+    """
+    A test-case to validate that Discord accepts and returns the title of an
+    Attachment, up to the maximum length.
+    """
+    webhook: Webhook = Webhook(url=STRING_URL_WEBHOOK).set_wait(True)
+    title: str = "x" * ATTACHMENT_TITLE_MAX_LENGTH
+
+    webhook.add_attachment("titled.txt", b"Titled", title=STRING_EXTRA_SHORT)
+    webhook.add_attachment("limit.txt", b"Limit", title=title)
+    webhook.add_attachment("untitled.txt", b"Untitled")
+
+    res: Response = webhook.execute()
+    attachments: list[dict] = res.json()["attachments"]
+
+    assert isinstance(res, Response) and res.ok
+    assert attachments[0]["title"] == STRING_EXTRA_SHORT
+    assert attachments[1]["title"] == title
+    assert "title" not in attachments[2]
+
+    with pytest.raises(ValueError, match="title must be 1,024 or fewer"):
+        webhook.add_attachment("invalid.txt", b"Invalid", title=title + "x")
+
+    assert len(webhook._attachments) == 3
+
+
 def test_webhook_add_attachment_image() -> None:
     """
     A test-case to validate the successful use and execution of an image bytes
@@ -1203,8 +1229,12 @@ def test_webhook_attachment_branches() -> None:
         is path_attachment
     )
     assert isinstance(path_attachment.content, bytes)
-    with pytest.raises(ValueError, match="1,024 or fewer"):
+    with pytest.raises(ValueError, match="description must be 1,024 or fewer"):
         path_attachment.set_description("x" * 1025)
+    with pytest.raises(ValueError, match="title must be 1,024 or fewer"):
+        path_attachment.set_title("x" * (ATTACHMENT_TITLE_MAX_LENGTH + 1))
+    assert path_attachment.set_title(STRING_SHORT) is path_attachment
+    assert path_attachment.title == STRING_SHORT
 
     unnamed = Attachment()
     assert unnamed.set_spoiler(True) is unnamed

@@ -6,7 +6,10 @@ from typing import Annotated, Final, Self
 import msgspec
 from msgspec import UNSET, Meta, Struct, UnsetType
 
-from clyde.constants import ATTACHMENT_DESCRIPTION_MAX_LENGTH
+from clyde.constants import (
+    ATTACHMENT_DESCRIPTION_MAX_LENGTH,
+    ATTACHMENT_TITLE_MAX_LENGTH,
+)
 
 SPOILER_PREFIX: Final[str] = "SPOILER_"
 
@@ -22,6 +25,8 @@ class Attachment(Struct, kw_only=True):
 
         content (bytes): Binary content of the file attached.
 
+        title (str): Title of the file, displayed in place of its filename.
+
         description (str): Description (alt text) for the file.
 
         spoiler (bool | None): Whether the file should be a spoiler (blurred).
@@ -32,6 +37,11 @@ class Attachment(Struct, kw_only=True):
 
     content: UnsetType | bytes = msgspec.field(default=UNSET)
     """Binary content of the file attached."""
+
+    title: UnsetType | Annotated[str, Meta(max_length=ATTACHMENT_TITLE_MAX_LENGTH)] = (
+        msgspec.field(default=UNSET)
+    )
+    """Title of the file, displayed in place of its filename."""
 
     description: (
         UnsetType | Annotated[str, Meta(max_length=ATTACHMENT_DESCRIPTION_MAX_LENGTH)]
@@ -71,6 +81,27 @@ class Attachment(Struct, kw_only=True):
                 content = handle.read()
 
         self.content = content
+
+        return self
+
+    def set_title(self: Self, title: str) -> "Attachment":
+        """
+        Set the title of the file Attachment.
+
+        Discord only applies a title to a newly uploaded file.
+
+        Arguments:
+            title (str): Title of the file, displayed in place of its filename.
+
+        Returns:
+            self (Attachment): The modified Attachment instance.
+        """
+        if len(title) > ATTACHMENT_TITLE_MAX_LENGTH:
+            raise ValueError(
+                f"Attachment title must be {ATTACHMENT_TITLE_MAX_LENGTH:,} or fewer characters"
+            )
+
+        self.title = title
 
         return self
 
