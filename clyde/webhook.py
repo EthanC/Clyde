@@ -45,6 +45,7 @@ from clyde.constants import (
     MESSAGE_COMPONENT_MAX_COUNT,
     MESSAGE_CONTENT_MAX_LENGTH,
     MESSAGE_EMBED_MAX_COUNT,
+    MESSAGE_TEXT_DISPLAY_CONTENT_MAX_LENGTH,
     WEBHOOK_APPLIED_TAG_MAX_COUNT,
     WEBHOOK_FILE_UPLOAD_MAX_SIZE,
 )
@@ -1573,6 +1574,7 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
 
         self._validate_components(edit)
         self._validate_limits(edit)
+        self._validate_totals()
 
     def _validate_limits(self: Self, edit: bool) -> None:
         """Validate payload fields against their declared types and limits."""
@@ -1863,6 +1865,22 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
             for embed in embeds
             for payload_embed in embed._payload_embeds()
         ]
+
+    def _validate_totals(self: Self) -> None:
+        """Validate the limits Discord places on a message as a whole."""
+        if isinstance(self.components, list):
+            # Discord trims surrounding whitespace before measuring text
+            text_length: int = sum(
+                len(component.content.strip())
+                for component in _iter_components(self.components)
+                if isinstance(component, TextDisplay)
+            )
+
+            if text_length > MESSAGE_TEXT_DISPLAY_CONTENT_MAX_LENGTH:
+                raise ValueError(
+                    "Webhook messages cannot contain more than "
+                    f"{MESSAGE_TEXT_DISPLAY_CONTENT_MAX_LENGTH:,} characters across all Text Displays"
+                )
 
     @staticmethod
     def _trim_whitespace(value: Any) -> Any:

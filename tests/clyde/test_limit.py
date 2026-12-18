@@ -24,6 +24,7 @@ from clyde.components import (
     ActionRow,
     Collapsible,
     CollapsibleItem,
+    Container,
     LinkButton,
     LinkMenuActionItem,
     MediaGallery,
@@ -57,12 +58,14 @@ from clyde.constants import (
     MENU_ACTION_ITEM_LABEL_MAX_LENGTH,
     MENU_ACTION_ITEM_URL_MAX_LENGTH,
     MESSAGE_CONTENT_MAX_LENGTH,
+    MESSAGE_TEXT_DISPLAY_CONTENT_MAX_LENGTH,
     OVERFLOW_MENU_GROUP_LABEL_MAX_LENGTH,
     OVERFLOW_MENU_GROUP_MAX_COUNT,
     POLL_ANSWER_MAX_COUNT,
     POLL_ANSWER_TEXT_MAX_LENGTH,
     POLL_QUESTION_TEXT_MAX_LENGTH,
     SECTION_COMPONENT_MAX_COUNT,
+    TEXT_DISPLAY_CONTENT_MAX_LENGTH,
     WEBHOOK_APPLIED_TAG_MAX_COUNT,
 )
 
@@ -262,6 +265,11 @@ LIMITS: list[Any] = [
         id="BUTTON_LABEL_MAX_LENGTH",
     ),
     pytest.param(
+        TEXT_DISPLAY_CONTENT_MAX_LENGTH,
+        lambda size: _components(TextDisplay(content=_text(size))),
+        id="TEXT_DISPLAY_CONTENT_MAX_LENGTH",
+    ),
+    pytest.param(
         SECTION_COMPONENT_MAX_COUNT,
         lambda size: _components(
             Section(
@@ -363,6 +371,41 @@ def test_limit_overflow_menu_groups() -> None:
     ).execute()
 
     assert isinstance(res, Response) and res.ok
+
+
+def _text_displays(nested: int) -> Webhook:
+    """
+    Return a Webhook that fills the Text Display total with one top-level Text Display
+    and a nested one of the given length.
+    """
+    half: int = MESSAGE_TEXT_DISPLAY_CONTENT_MAX_LENGTH // 2
+
+    return _components(
+        # Surrounding whitespace does not count toward the total
+        TextDisplay(content=f"  {_text(half)}  "),
+        Container(
+            components=[
+                Section(
+                    components=[TextDisplay(content=_text(nested))], accessory=_button()
+                )
+            ]
+        ),
+    )
+
+
+def test_limit_text_display_total() -> None:
+    """
+    A test-case to validate that Discord accepts Text Displays which reach the total
+    character limit of a message, and that exceeding it is rejected before execution.
+    """
+    half: int = MESSAGE_TEXT_DISPLAY_CONTENT_MAX_LENGTH // 2
+
+    res: Response = _text_displays(half).execute()
+
+    assert isinstance(res, Response) and res.ok
+
+    with pytest.raises(ValueError, match="characters across all Text Displays"):
+        _text_displays(half + 1).execute()
 
 
 def test_limit_ignores_surrounding_whitespace() -> None:

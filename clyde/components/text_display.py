@@ -1,10 +1,12 @@
 """Define the Text Display class and its associates."""
 
-from typing import Self
+from typing import Annotated, Self
 
 import msgspec
+from msgspec import Meta
 
 from clyde.component import Component, ComponentTypes
+from clyde.constants import TEXT_DISPLAY_CONTENT_MAX_LENGTH
 
 
 class TextDisplay(Component, kw_only=True, tag="TextDisplay"):
@@ -21,14 +23,17 @@ class TextDisplay(Component, kw_only=True, tag="TextDisplay"):
     Attributes:
         type (ComponentTypes): The value of ComponentTypes.TEXT_DISPLAY.
 
-        content (str): Text that will be displayed similar to a message.
+        content (str): Text that will be displayed similar to a message; max 4,000
+            characters, and 4,000 characters across every Text Display in a message.
     """
 
     type: ComponentTypes = msgspec.field(default=ComponentTypes.TEXT_DISPLAY)
     """The value of ComponentTypes.TEXT_DISPLAY."""
 
-    content: str = msgspec.field()
-    """Text that will be displayed similar to a message."""
+    content: Annotated[
+        str, Meta(min_length=1, max_length=TEXT_DISPLAY_CONTENT_MAX_LENGTH)
+    ] = msgspec.field()
+    """Text that will be displayed similar to a message; max 4,000 characters."""
 
     def set_content(self: Self, content: str) -> "TextDisplay":
         """

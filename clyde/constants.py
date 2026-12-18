@@ -50,6 +50,13 @@ Maximum total number of Components allowed in a Components V2 message.
 https://docs.discord.com/developers/change-log#raised-component-limits
 """
 
+MESSAGE_TEXT_DISPLAY_CONTENT_MAX_LENGTH: Final[int] = 4000
+"""
+Maximum number of characters allowed across every Text Display in a message.
+
+https://docs.discord.com/developers/components/reference#text-display
+"""
+
 ALLOWED_MENTIONS_ROLE_MAX_COUNT: Final[int] = 100
 """
 Maximum number of role IDs allowed in an Allowed Mentions object.
@@ -184,6 +191,13 @@ BUTTON_LABEL_MAX_LENGTH: Final[int] = 80
 Maximum number of characters allowed in the label of a Button.
 
 https://docs.discord.com/developers/components/reference#button
+"""
+
+TEXT_DISPLAY_CONTENT_MAX_LENGTH: Final[int] = 4000
+"""
+Maximum number of characters allowed in the content of a Text Display.
+
+https://docs.discord.com/developers/components/reference#text-display
 """
 
 SECTION_COMPONENT_MAX_COUNT: Final[int] = 3

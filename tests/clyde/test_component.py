@@ -651,7 +651,6 @@ def test_component_text_display() -> None:
     assert isinstance(res, Response) and res.ok
 
 
-@pytest.mark.xfail
 def test_component_text_display_validate() -> None:
     """
     A test-case to validate the creation and execution of a Webhook with a Text Display
@@ -664,10 +663,9 @@ def test_component_text_display_validate() -> None:
     text_display.set_content(STRING_EXTRA_LONG)
     webhook.add_component(text_display)
 
-    res: Response = webhook.execute()
-
     # Webhook execution is expected to fail due to too many characters
-    assert isinstance(res, Response) and res.ok
+    with pytest.raises(ValueError, match="Webhook components is invalid"):
+        webhook.execute()
 
 
 def test_component_thumbnail() -> None:
