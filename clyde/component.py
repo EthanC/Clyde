@@ -35,6 +35,10 @@ class ComponentTypes(IntEnum):
         SEPERATOR (int): Component to add vertical padding between other Components.
 
         CONTAINER (int): Container that visually groups a set of Components.
+
+        OVERFLOW_MENU (int): Menu for additional actions.
+
+        MENU_ACTION_ITEM (int): Action item for an Overflow Menu.
     """
 
     ACTION_ROW = 1
@@ -64,6 +68,18 @@ class ComponentTypes(IntEnum):
     CONTAINER = 17
     """Container that visually groups a set of Components."""
 
+    OVERFLOW_MENU = 25
+    """Menu for additional actions."""
+
+    MENU_ACTION_ITEM = 26
+    """Action item for an Overflow Menu."""
+
+
+class _ComponentGroup(Protocol):
+    """Define a non-Component grouping that holds child Components."""
+
+    components: list["Component"]
+
 
 class _ComponentOwner(Protocol):
     """Define Webhook operations used for Component ownership tracking."""
@@ -71,7 +87,10 @@ class _ComponentOwner(Protocol):
     def _component_occurrences(self: Self, component: "Component") -> int: ...
 
     def _validate_nested_component_addition(
-        self: Self, parent: "Component", components: Iterable["Component"]
+        self: Self,
+        parent: "Component",
+        components: Iterable["Component"],
+        removed: Iterable["Component"] = (),
     ) -> None: ...
 
     def _sync_component_owners(self: Self) -> None: ...
@@ -121,13 +140,20 @@ class Component(Struct, kw_only=True, tag_field="_type", dict=True, weakref=True
         return owners
 
     def _validate_component_addition(
-        self: Self, components: Iterable["Component"]
+        self: Self,
+        components: Iterable["Component"],
+        removed: Iterable["Component"] = (),
     ) -> list[_ComponentOwner]:
-        """Validate an addition against every message containing this Component."""
+        """
+        Validate an addition against every message containing this Component.
+
+        Components given as removed are replaced by the addition, so only the net
+        change counts toward each message's total.
+        """
         owners: list[_ComponentOwner] = self._active_component_owners()
 
         for owner in owners:
-            owner._validate_nested_component_addition(self, components)
+            owner._validate_nested_component_addition(self, components, removed)
 
         return owners
 
@@ -156,6 +182,14 @@ def _iter_components(components: Iterable[Component]) -> Iterator[Component]:
 
         if isinstance(accessory, Component):
             yield from _iter_components([accessory])
+
+        groups: list[_ComponentGroup] | None = cast(
+            list[_ComponentGroup] | None, getattr(component, "groups", None)
+        )
+
+        if isinstance(groups, list):
+            for group in groups:
+                yield from _iter_components(group.components)
 
 
 def _count_components(components: Iterable[Component]) -> int:

@@ -14,8 +14,11 @@ from clyde.components import (
     ActionRow,
     Container,
     LinkButton,
+    LinkMenuActionItem,
     MediaGallery,
     MediaGalleryItem,
+    OverflowMenu,
+    OverflowMenuGroup,
     Section,
     TextDisplay,
     UnfurledMediaItem,
@@ -34,6 +37,16 @@ def text_components(count: int, prefix: str = "Component") -> list[TextDisplay]:
 def link_button(label: str = "Link") -> LinkButton:
     """Create a Link Button Component for limit tests."""
     return LinkButton(label=label, url="https://discord.com")
+
+
+def menu_group(count: int, prefix: str = "Item") -> OverflowMenuGroup:
+    """Create an Overflow Menu Group of distinct Link Menu Action Items for limit tests."""
+    return OverflowMenuGroup(
+        components=[
+            LinkMenuActionItem(label=f"{prefix} {index}", url="https://discord.com")
+            for index in range(count)
+        ]
+    )
 
 
 def test_top_level_addition_validates_recursive_limit_atomically() -> None:
@@ -94,6 +107,163 @@ def test_component_count_includes_accessories_but_not_gallery_items() -> None:
 
     with pytest.raises(ValueError, match="40 total Components"):
         gallery_webhook.add_component(TextDisplay(content="Too many"))
+
+
+def test_component_count_includes_menu_action_items_but_not_groups() -> None:
+    """Count an Overflow Menu and each Menu Action Item while ignoring its groups."""
+    overflow_menu: OverflowMenu = OverflowMenu(
+        groups=[menu_group(3, "First"), menu_group(2, "Second")]
+    )
+    action_row: ActionRow = ActionRow(components=[link_button(), overflow_menu])
+    webhook: Webhook = Webhook(url=WEBHOOK_URL)
+
+    assert webhook.add_component([action_row, *text_components(32)]) is webhook
+
+    with pytest.raises(ValueError, match="40 total Components"):
+        webhook.add_component(TextDisplay(content="Too many"))
+
+    with pytest.raises(ValueError, match="40 total Components"):
+        overflow_menu.add_group(menu_group(1, "Rejected"))
+
+    assert len(overflow_menu.groups) == 2
+    assert overflow_menu.remove_group(1) is overflow_menu
+    assert (
+        overflow_menu.add_group([menu_group(1, "Third"), menu_group(1, "Fourth")])
+        is overflow_menu
+    )
+
+    with pytest.raises(ValueError, match="40 total Components"):
+        overflow_menu.add_group(menu_group(1, "Rejected"))
+
+    assert len(overflow_menu.groups) == 3
+
+
+def test_overflow_menu_limits_total_menu_action_items() -> None:
+    """Reject more than 8 Menu Action Items across the groups of an Overflow Menu."""
+    overflow_menu: OverflowMenu = OverflowMenu(
+        groups=[menu_group(5, "First"), menu_group(3, "Second")]
+    )
+
+    with pytest.raises(ValueError, match="8 total Menu Action Items"):
+        overflow_menu.add_group(menu_group(1, "Rejected"))
+
+    assert len(overflow_menu.groups) == 2
+    assert overflow_menu.remove_group(1) is overflow_menu
+    assert overflow_menu.add_group(menu_group(3, "Replacement")) is overflow_menu
+
+    oversized: OverflowMenu = OverflowMenu(
+        groups=[menu_group(5, "First"), menu_group(4, "Second")]
+    )
+    webhook: Webhook = Webhook(url=WEBHOOK_URL)
+    webhook.add_component(ActionRow(components=[link_button(), oversized]))
+
+    with pytest.raises(ValueError, match="8 total Menu Action Items"):
+        webhook._validate()
+
+    group: OverflowMenuGroup = menu_group(8)
+    accessory: Webhook = Webhook(url=WEBHOOK_URL)
+    accessory.add_component(
+        Section(
+            components=[TextDisplay(content="Section")],
+            accessory=OverflowMenu(groups=[group]),
+        )
+    )
+    accessory._validate()
+    group.components = [*group.components, *menu_group(1, "Direct").components]
+
+    with pytest.raises(ValueError, match="8 total Menu Action Items"):
+        accessory._validate()
+
+    legacy: Webhook = Webhook(
+        url=WEBHOOK_URL, components=[ActionRow(components=[oversized])]
+    )
+
+    with pytest.raises(ValueError, match="8 total Menu Action Items"):
+        legacy._validate()
+
+
+def test_overflow_menu_group_addition_validates_limits_atomically() -> None:
+    """Reject group additions against the group, its Overflow Menus, and their messages."""
+    standalone: OverflowMenuGroup = menu_group(8)
+
+    with pytest.raises(ValueError, match="8 total Menu Action Items"):
+        standalone.add_component(menu_group(1, "Rejected").components)
+
+    assert len(standalone.components) == 8
+
+    first: OverflowMenuGroup = menu_group(5, "First")
+    second: OverflowMenuGroup = menu_group(2, "Second")
+    overflow_menu: OverflowMenu = OverflowMenu(groups=[first])
+    overflow_menu.add_group(second)
+
+    assert second.add_component(menu_group(1, "Eighth").components[0]) is second
+
+    with pytest.raises(ValueError, match="8 total Menu Action Items"):
+        second.add_component(menu_group(1, "Ninth").components)
+
+    assert len(second.components) == 3
+    assert overflow_menu.remove_group(second) is overflow_menu
+    assert second.add_component(menu_group(5, "Detached").components) is second
+    assert second.__dict__["_clyde_overflow_menus"] == []
+
+    shared: OverflowMenuGroup = menu_group(1, "Shared")
+    roomy: OverflowMenu = OverflowMenu(groups=[shared])
+    full: OverflowMenu = OverflowMenu(groups=[shared, menu_group(7, "Full")])
+
+    with pytest.raises(ValueError, match="8 total Menu Action Items"):
+        shared.add_component(menu_group(1, "Rejected").components)
+
+    assert roomy.groups[0] is full.groups[0]
+    assert len(shared.components) == 1
+
+    orphan: OverflowMenuGroup = menu_group(1, "Orphan")
+    expired: OverflowMenu = OverflowMenu(groups=[orphan, menu_group(7, "Sibling")])
+    expired_reference: ReferenceType[OverflowMenu] = ref(expired)
+    del expired
+    collect()
+
+    assert expired_reference() is None
+    assert orphan.add_component(menu_group(1, "Allowed").components) is orphan
+    assert orphan.__dict__["_clyde_overflow_menus"] == []
+
+    group: OverflowMenuGroup = menu_group(1)
+    webhook: Webhook = Webhook(url=WEBHOOK_URL)
+    webhook.add_component(
+        [ActionRow(components=[OverflowMenu(groups=[group])]), *text_components(36)]
+    )
+    addition: LinkMenuActionItem = menu_group(1, "Fortieth").components[0]
+
+    assert group.add_component(addition) is group
+    assert len(addition.__dict__["_clyde_webhook_owners"]) == 1
+
+    with pytest.raises(ValueError, match="40 total Components"):
+        group.add_component(menu_group(1, "Rejected").components)
+
+    assert len(group.components) == 2
+    assert "_clyde_overflow_menus" not in msgspec.to_builtins(group)
+
+
+def test_accessory_replacement_validates_net_component_change() -> None:
+    """Validate a Section accessory swap by its net effect on the message total."""
+    section: Section = Section(
+        components=[TextDisplay(content="Section")], accessory=link_button()
+    )
+    webhook: Webhook = Webhook(url=WEBHOOK_URL)
+    webhook.add_component([section, *text_components(35)])
+    small_menu: OverflowMenu = OverflowMenu(groups=[menu_group(2)])
+
+    assert section.set_accessory(small_menu) is section
+
+    with pytest.raises(ValueError, match="40 total Components"):
+        section.set_accessory(OverflowMenu(groups=[menu_group(3)]))
+
+    assert section.accessory is small_menu
+    assert section.set_accessory(OverflowMenu(groups=[menu_group(2, "Swap")]))
+    assert section.set_accessory(link_button("Replacement")) is section
+    assert webhook.add_component(text_components(2, "Reclaimed")) is webhook
+
+    with pytest.raises(ValueError, match="40 total Components"):
+        webhook.add_component(TextDisplay(content="Too many"))
 
 
 @pytest.mark.parametrize(
@@ -276,6 +446,22 @@ def test_pre_send_validation_catches_direct_component_mutation() -> None:
 
     with pytest.raises(ValueError, match="40 total Components"):
         webhook._validate()
+
+
+def test_pre_send_validation_catches_overflow_menu_group_mutation() -> None:
+    """Retain a pre-request fallback for direct Overflow Menu Group mutations."""
+    group: OverflowMenuGroup = menu_group(1)
+    webhook: Webhook = Webhook(url=WEBHOOK_URL)
+    webhook.add_component(
+        [ActionRow(components=[OverflowMenu(groups=[group])]), *text_components(37)]
+    )
+    group.components.extend(menu_group(1, "Direct").components)
+
+    with pytest.raises(ValueError, match="40 total Components"):
+        webhook._validate()
+
+    assert group.remove_component(-1) is group
+    webhook._validate()
 
 
 def test_stale_and_expired_component_owners_do_not_restrict_additions() -> None:

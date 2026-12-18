@@ -5,6 +5,7 @@
 ::: clyde.components.container
 ::: clyde.components.file
 ::: clyde.components.media_gallery
+::: clyde.components.overflow_menu
 ::: clyde.components.section
 ::: clyde.components.seperator
 ::: clyde.components.text_display

@@ -7,6 +7,7 @@ from msgspec import Meta
 
 from clyde.component import Component, ComponentTypes, _ComponentOwner
 from clyde.components.button import LinkButton
+from clyde.components.overflow_menu import OverflowMenu
 from clyde.components.text_display import TextDisplay
 from clyde.components.thumbnail import Thumbnail
 
@@ -25,7 +26,8 @@ class Section(Component, kw_only=True, tag="Section"):
 
         components (list[TextDisplay]): 1-3 Text Display Components.
 
-        accessory (Thumbnail | LinkButton): A Thumbnail or a Link Button Component.
+        accessory (Thumbnail | LinkButton | OverflowMenu): A Thumbnail, Link Button, or
+            Overflow Menu Component.
     """
 
     type: ComponentTypes = msgspec.field(default=ComponentTypes.SECTION)
@@ -36,8 +38,8 @@ class Section(Component, kw_only=True, tag="Section"):
     )
     """1-3 Text Display Components."""
 
-    accessory: Thumbnail | LinkButton = msgspec.field()
-    """A Thumbnail or a Link Button Component."""
+    accessory: Thumbnail | LinkButton | OverflowMenu = msgspec.field()
+    """A Thumbnail, Link Button, or Overflow Menu Component."""
 
     def add_component(
         self: Self, component: TextDisplay | list[TextDisplay]
@@ -99,18 +101,26 @@ class Section(Component, kw_only=True, tag="Section"):
 
         return self
 
-    def set_accessory(self: Self, accessory: Thumbnail | LinkButton) -> "Section":
+    def set_accessory(
+        self: Self, accessory: Thumbnail | LinkButton | OverflowMenu
+    ) -> "Section":
         """
         Set the Accessory Component on the Section instance.
 
         Arguments:
-            accessory (Thumbnail | LinkButton): A Thumbnail or Link Button Component to
-                set on the Section.
+            accessory (Thumbnail | LinkButton | OverflowMenu): A Thumbnail, Link Button,
+                or Overflow Menu Component to set on the Section.
 
         Returns:
             self (Section): The modified Section instance.
+
+        Raises:
+            ValueError: The replacement would exceed an owning message's 40 total
+                Component limit.
         """
-        owners: list[_ComponentOwner] = self._active_component_owners()
+        owners: list[_ComponentOwner] = self._validate_component_addition(
+            [accessory], removed=[self.accessory]
+        )
         self.accessory = accessory
 
         self._synchronize_component_owners(owners)

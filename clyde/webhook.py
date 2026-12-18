@@ -31,6 +31,7 @@ from clyde.components.action_row import ActionRow
 from clyde.components.container import Container
 from clyde.components.file import File
 from clyde.components.media_gallery import MediaGallery
+from clyde.components.overflow_menu import OverflowMenu
 from clyde.components.section import Section
 from clyde.components.seperator import Seperator
 from clyde.components.text_display import TextDisplay
@@ -1393,6 +1394,10 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
                             component.accent_color
                         )
 
+            for nested_component in _iter_components(self.components):
+                if isinstance(nested_component, OverflowMenu):
+                    nested_component._validate_item_count(nested_component.groups)
+
         self._validate_components(edit)
 
     def _validate_components(self: Self, edit: bool) -> None:
@@ -1463,9 +1468,12 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
         return _count_component_occurrences(self.components, component)
 
     def _validate_nested_component_addition(
-        self: Self, parent: Component, components: Iterable[Component]
+        self: Self,
+        parent: Component,
+        components: Iterable[Component],
+        removed: Iterable[Component] = (),
     ) -> None:
-        """Validate a nested addition against this message's total count."""
+        """Validate a nested addition or replacement against this message's total count."""
         if not self.get_flag(MessageFlags.IS_COMPONENTS_V2):
             return
 
@@ -1473,7 +1481,8 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
             self.components if isinstance(self.components, list) else []
         )
         projected_count: int = _count_components(current_components) + (
-            self._component_occurrences(parent) * _count_components(components)
+            self._component_occurrences(parent)
+            * (_count_components(components) - _count_components(removed))
         )
 
         self._validate_component_count(projected_count)

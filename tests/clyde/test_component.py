@@ -11,8 +11,11 @@ from clyde.components import (
     Container,
     File,
     LinkButton,
+    LinkMenuActionItem,
     MediaGallery,
     MediaGalleryItem,
+    OverflowMenu,
+    OverflowMenuGroup,
     Section,
     Seperator,
     SeperatorSpacing,
@@ -23,6 +26,7 @@ from clyde.components import (
 )
 from clyde.components.button import ButtonStyles
 from clyde.components.container import ContainerComponent
+from clyde.components.overflow_menu import MenuActionItemStyles
 
 from .constants import (
     FLOAT_TEST_DELAY,
@@ -213,6 +217,84 @@ def test_component_media_gallery() -> None:
     assert isinstance(res, Response) and res.ok
 
 
+def test_component_overflow_menu() -> None:
+    """
+    A test-case to validate the creation and execution of a Webhook with an Overflow Menu
+    Component within an Action Row.
+    """
+
+    webhook: Webhook = Webhook(url=STRING_URL_WEBHOOK)
+    item: LinkMenuActionItem = LinkMenuActionItem(
+        label=STRING_WORD, url=STRING_URL_GITHUB
+    )
+    group: OverflowMenuGroup = OverflowMenuGroup(components=[])
+    overflow_menu: OverflowMenu = OverflowMenu(groups=[])
+
+    item.set_label(STRING_EXTRA_SHORT)
+    item.set_url(STRING_URL_DISCORD)
+    item.set_description(STRING_SHORT)
+    group.set_label(STRING_WORD)
+    group.add_component(item)
+    overflow_menu.add_group(group)
+    overflow_menu.add_group(
+        OverflowMenuGroup(
+            components=[
+                LinkMenuActionItem(
+                    label=STRING_WORD, url=STRING_URL_GITHUB, disabled=True
+                )
+            ]
+        )
+    )
+    webhook.add_component(
+        ActionRow(
+            components=[
+                LinkButton(label=STRING_EXTRA_SHORT, url=STRING_URL_GITHUB),
+                overflow_menu,
+            ]
+        )
+    )
+
+    res: Response = webhook.execute()
+
+    assert isinstance(res, Response) and res.ok
+
+
+def test_component_overflow_menu_accessory() -> None:
+    """
+    A test-case to validate the creation and execution of a Webhook with an Overflow Menu
+    Component as a Section Accessory.
+    """
+
+    webhook: Webhook = Webhook(url=STRING_URL_WEBHOOK)
+    section: Section = Section(
+        components=[TextDisplay(content=STRING_SHORT)],
+        accessory=LinkButton(label=STRING_WORD, url=STRING_URL_DISCORD),
+    )
+
+    section.set_accessory(
+        OverflowMenu(
+            groups=[
+                OverflowMenuGroup(
+                    label=STRING_WORD,
+                    components=[
+                        LinkMenuActionItem(label=STRING_WORD, url=STRING_URL_GITHUB),
+                        LinkMenuActionItem(
+                            label=STRING_EXTRA_SHORT,
+                            url=STRING_URL_DISCORD,
+                            description=STRING_SHORT,
+                        ),
+                    ],
+                )
+            ]
+        )
+    )
+    webhook.add_component(section)
+
+    res: Response = webhook.execute()
+
+    assert isinstance(res, Response) and res.ok
+
+
 def test_component_section() -> None:
     """A test-case to validate the creation and execution of a Webhook with a Section Component."""
 
@@ -350,6 +432,81 @@ def test_component_mutator_branches() -> None:
     assert action_row.remove_component(0) is action_row
     assert action_row.remove_component([buttons[2], buttons[4]]) is action_row
     assert buttons[3].set_style(ButtonStyles.LINK) is buttons[3]
+
+    menu_items: list[LinkMenuActionItem] = [
+        LinkMenuActionItem(label=f"Item {index}", url=STRING_URL_GITHUB)
+        for index in range(5)
+    ]
+    first_menu_item: LinkMenuActionItem = menu_items[0]
+    assert first_menu_item.set_style(MenuActionItemStyles.LINK) is first_menu_item
+    assert first_menu_item.set_label(STRING_WORD) is first_menu_item
+    assert first_menu_item.set_url(STRING_URL_DISCORD) is first_menu_item
+    assert first_menu_item.set_description(STRING_SHORT) is first_menu_item
+    assert first_menu_item.remove_description() is first_menu_item
+    assert first_menu_item.description is UNSET
+    assert first_menu_item.set_disabled(True) is first_menu_item
+    assert first_menu_item.remove_disabled() is first_menu_item
+    assert first_menu_item.disabled is UNSET
+
+    menu_group: OverflowMenuGroup = OverflowMenuGroup(
+        label=STRING_WORD, components=menu_items[:2]
+    )
+    assert menu_group.add_component(menu_items[2]) is menu_group
+    assert menu_group.add_component(menu_items[3:]) is menu_group
+    assert menu_group.remove_component(menu_items[0]) is menu_group
+    assert menu_group.remove_component(0) is menu_group
+    assert menu_group.remove_component([menu_items[2], menu_items[4]]) is menu_group
+    assert menu_group.components == [menu_items[3]]
+    assert menu_group.set_label(STRING_EXTRA_SHORT) is menu_group
+    assert menu_group.remove_label() is menu_group
+    assert menu_group.label is UNSET
+
+    menu_groups: list[OverflowMenuGroup] = [
+        OverflowMenuGroup(
+            label=f"Group {index}",
+            components=[
+                LinkMenuActionItem(label=f"Grouped {index}", url=STRING_URL_GITHUB)
+            ],
+        )
+        for index in range(5)
+    ]
+    overflow_menu: OverflowMenu = OverflowMenu(groups=menu_groups[:2])
+    assert overflow_menu.add_group(menu_groups[2]) is overflow_menu
+    assert overflow_menu.add_group(menu_groups[3:]) is overflow_menu
+    assert overflow_menu.remove_group(menu_groups[0]) is overflow_menu
+    assert overflow_menu.remove_group(0) is overflow_menu
+    assert overflow_menu.remove_group([menu_groups[2], menu_groups[4]]) is overflow_menu
+    assert overflow_menu.groups == [menu_groups[3]]
+    assert overflow_menu.add_group(menu_group) is overflow_menu
+    assert Webhook._strip_internal_fields(msgspec.to_builtins(overflow_menu)) == {
+        "type": 25,
+        "groups": [
+            {
+                "label": "Group 3",
+                "components": [
+                    {
+                        "type": 26,
+                        "style": 3,
+                        "label": "Grouped 3",
+                        "url": STRING_URL_GITHUB,
+                    }
+                ],
+            },
+            {
+                "components": [
+                    {
+                        "type": 26,
+                        "style": 3,
+                        "label": "Item 3",
+                        "url": STRING_URL_GITHUB,
+                    }
+                ]
+            },
+        ],
+    }
+    assert action_row.add_component(overflow_menu) is action_row
+    assert action_row.remove_component(overflow_menu) is action_row
+    assert action_row.add_component([overflow_menu]) is action_row
 
     container_text: list[ContainerComponent] = [
         TextDisplay(content=f"Container {index}") for index in range(5)
