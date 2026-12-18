@@ -497,6 +497,8 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
 
         _query_params (dict[str, str]): Additional query parameters to append to
             the URL.
+
+        _max_file_size (int): Maximum size in bytes of each uploaded file.
     """
 
     url: str = msgspec.field()
@@ -577,6 +579,9 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
 
     _query_params: dict[str, str] = {}
     """Additional query parameters to append to the URL."""
+
+    _max_file_size: int = WEBHOOK_FILE_UPLOAD_MAX_SIZE
+    """Maximum size in bytes of each uploaded file."""
 
     def __post_init__(self: Self) -> None:
         """Register this Webhook with its initial Component tree."""
@@ -1503,6 +1508,41 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
 
         return self
 
+    def set_max_file_size(self: Self, size: int) -> "Webhook":
+        """
+        Set the maximum size of each file the Webhook instance can upload.
+
+        Discord's default limit is ``WEBHOOK_FILE_UPLOAD_MAX_SIZE``, but it can be
+        higher in a boosted server. Discord rejects a file that exceeds the limit of
+        the server.
+
+        Arguments:
+            size (int): Maximum size in bytes of each uploaded file.
+
+        Returns:
+            self (Webhook): The modified Webhook instance.
+
+        Raises:
+            ValueError: The size is not a positive number of bytes.
+        """
+        if size < 1:
+            raise ValueError("The maximum file size must be at least 1 byte")
+
+        self._max_file_size = size
+
+        return self
+
+    def remove_max_file_size(self: Self) -> "Webhook":
+        """
+        Restore Discord's default maximum size of each uploaded file.
+
+        Returns:
+            self (Webhook): The modified Webhook instance.
+        """
+        self._max_file_size = WEBHOOK_FILE_UPLOAD_MAX_SIZE
+
+        return self
+
     def set_wait(self: Self, wait: bool | None) -> "Webhook":
         """
         Set whether to wait for the Webhook request response from Discord.
@@ -1548,13 +1588,13 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
         self._sync_component_owners()
 
         if any(
-            len(attachment.content) > WEBHOOK_FILE_UPLOAD_MAX_SIZE
+            len(attachment.content) > self._max_file_size
             for attachment in self._valid_attachments()
             if isinstance(attachment.content, bytes)
         ):
             raise ValueError(
                 "Each file uploaded by a Webhook cannot exceed "
-                f"{WEBHOOK_FILE_UPLOAD_MAX_SIZE // (1024 * 1024)} MiB"
+                f"{self._max_file_size / (1024 * 1024):g} MiB"
             )
 
         attachment_count: int = len(self._valid_attachments())

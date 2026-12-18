@@ -723,6 +723,34 @@ def test_webhook_rejects_oversized_file_upload_before_execution(
         webhook.execute()
 
 
+def test_webhook_max_file_size() -> None:
+    """
+    A test-case to validate that the maximum size of each uploaded file can be changed,
+    and that Discord still enforces its own limit.
+    """
+    webhook: Webhook = Webhook(url=STRING_URL_WEBHOOK)
+    webhook.add_attachment("oversized.bin", bytes(WEBHOOK_FILE_UPLOAD_MAX_SIZE + 1))
+
+    assert webhook.set_max_file_size(WEBHOOK_FILE_UPLOAD_MAX_SIZE + 1) is webhook
+
+    # The test server is not boosted, so Discord rejects the file
+    with pytest.raises(HTTPError, match="413"):
+        webhook.execute()
+
+    assert webhook.remove_max_file_size() is webhook
+
+    with pytest.raises(ValueError, match="cannot exceed 20 MiB"):
+        webhook.execute()
+
+    assert webhook.set_max_file_size(1) is webhook
+
+    with pytest.raises(ValueError, match="cannot exceed"):
+        webhook.execute()
+
+    with pytest.raises(ValueError, match="at least 1 byte"):
+        webhook.set_max_file_size(0)
+
+
 def test_webhook_set_content() -> None:
     """
     A test-case to validate the successful use and execution of set_content on a
