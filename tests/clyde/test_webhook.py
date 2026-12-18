@@ -1,5 +1,6 @@
 import logging
 from asyncio import gather, run
+from base64 import b64encode
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from pathlib import Path
@@ -31,6 +32,7 @@ from clyde import (
 from clyde.components import File, TextDisplay, UnfurledMediaItem
 from clyde.constants import (
     ATTACHMENT_TITLE_MAX_LENGTH,
+    ATTACHMENT_WAVEFORM_MAX_LENGTH,
     WEBHOOK_APPLIED_TAG_MAX_COUNT,
     WEBHOOK_FILE_UPLOAD_MAX_SIZE,
     WEBHOOK_USERNAME_FORBIDDEN_NAMES,
@@ -937,6 +939,46 @@ def test_webhook_add_attachment_title() -> None:
         webhook.add_attachment("invalid.txt", b"Invalid", title=title + "x")
 
     assert len(webhook._attachments) == 3
+
+
+def test_webhook_voice_message() -> None:
+    """
+    A test-case to validate that Discord accepts a voice message, and returns its
+    waveform and duration.
+    """
+    # The longest waveform that Discord accepts
+    size: int = ATTACHMENT_WAVEFORM_MAX_LENGTH * 3 // 4
+    waveform: bytes = bytes(index % 256 for index in range(size))
+    encoded: str = b64encode(waveform).decode("ascii")
+
+    webhook: Webhook = Webhook(url=STRING_URL_WEBHOOK).set_wait(True)
+    webhook.set_flag(MessageFlags.IS_VOICE_MESSAGE, True)
+    webhook.add_attachment(
+        "voice_message.ogg",
+        Path("tests/clyde/data/voice_message.ogg"),
+        waveform=waveform,
+    )
+
+    res: Response = webhook.execute()
+    message: dict = res.json()
+
+    assert isinstance(res, Response) and res.ok
+    assert message["flags"] & MessageFlags.IS_VOICE_MESSAGE
+    assert message["attachments"][0]["waveform"] == encoded
+    assert message["attachments"][0]["duration_secs"] > 0
+
+    attachment: Attachment = Attachment()
+
+    assert attachment.set_waveform(encoded) is attachment
+    assert attachment.waveform == encoded
+    assert attachment.remove_waveform() is attachment
+    assert attachment.waveform is UNSET
+
+    with pytest.raises(ValueError, match="must be base64 encoded"):
+        attachment.set_waveform("not base64!")
+
+    with pytest.raises(ValueError, match="400 or fewer base64 characters"):
+        attachment.set_waveform(waveform + b"x")
 
 
 def test_webhook_add_attachment_image() -> None:

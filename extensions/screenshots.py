@@ -865,6 +865,18 @@ def attachment_spoiler(webhook: Webhook) -> None:
     webhook.add_attachment("fuchsia.png", Path("fuchsia.png"), spoiler=True)
 
 
+@example("attachment.Attachment.set_waveform", "webhook.MessageFlags.IS_VOICE_MESSAGE")
+def attachment_voice_message(webhook: Webhook) -> None:
+    """Voice message with a play button, a waveform, and its duration."""
+    waveform = bytes(
+        [12, 40, 95, 150, 210, 170, 90, 35, 20, 75, 160, 230, 190, 120, 60, 25]
+        + [15, 55, 130, 200, 245, 180, 110, 70, 45, 100, 175, 140, 80, 30, 10, 5]
+    )
+
+    webhook.set_flag(MessageFlags.IS_VOICE_MESSAGE, True)
+    webhook.add_attachment("voice.ogg", Path("voice.ogg"), waveform=waveform)
+
+
 # Poll
 
 

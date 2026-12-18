@@ -1,5 +1,6 @@
 """Define the Attachment class and its associates."""
 
+from base64 import b64decode, b64encode
 from pathlib import Path
 from typing import Annotated, Final, Self
 
@@ -9,6 +10,7 @@ from msgspec import UNSET, Meta, Struct, UnsetType
 from clyde.constants import (
     ATTACHMENT_DESCRIPTION_MAX_LENGTH,
     ATTACHMENT_TITLE_MAX_LENGTH,
+    ATTACHMENT_WAVEFORM_MAX_LENGTH,
 )
 
 SPOILER_PREFIX: Final[str] = "SPOILER_"
@@ -30,6 +32,8 @@ class Attachment(Struct, kw_only=True):
         description (str): Description (alt text) for the file.
 
         spoiler (bool | None): Whether the file should be a spoiler (blurred).
+
+        waveform (str): Base64 encoded preview of the audio in a voice message.
     """
 
     filename: UnsetType | str = msgspec.field(default=UNSET)
@@ -50,6 +54,11 @@ class Attachment(Struct, kw_only=True):
 
     spoiler: UnsetType | bool = msgspec.field(default=UNSET)
     """Whether the file should be a spoiler (blurred)."""
+
+    waveform: (
+        UnsetType | Annotated[str, Meta(max_length=ATTACHMENT_WAVEFORM_MAX_LENGTH)]
+    ) = msgspec.field(default=UNSET)
+    """Base64 encoded preview of the audio in a voice message."""
 
     def set_filename(self: Self, filename: str) -> "Attachment":
         """
@@ -122,6 +131,50 @@ class Attachment(Struct, kw_only=True):
             )
 
         self.description = description
+
+        return self
+
+    def set_waveform(self: Self, waveform: bytes | str) -> "Attachment":
+        """
+        Set the waveform of an audio Attachment, which a voice message displays.
+
+        Arguments:
+            waveform (bytes | str): Amplitudes of the audio with one byte for each data
+                point, or those bytes encoded as base64.
+
+        Returns:
+            self (Attachment): The modified Attachment instance.
+
+        Raises:
+            ValueError: The waveform is not base64 encoded, or it is too long.
+        """
+        if isinstance(waveform, bytes):
+            waveform = b64encode(waveform).decode("ascii")
+        else:
+            try:
+                b64decode(waveform, validate=True)
+            except ValueError as error:
+                raise ValueError(
+                    "Attachment waveform must be base64 encoded"
+                ) from error
+
+        if len(waveform) > ATTACHMENT_WAVEFORM_MAX_LENGTH:
+            raise ValueError(
+                f"Attachment waveform must be {ATTACHMENT_WAVEFORM_MAX_LENGTH:,} or fewer base64 characters"
+            )
+
+        self.waveform = waveform
+
+        return self
+
+    def remove_waveform(self: Self) -> "Attachment":
+        """
+        Remove the waveform of the Attachment.
+
+        Returns:
+            self (Attachment): The modified Attachment instance.
+        """
+        self.waveform = UNSET
 
         return self
 

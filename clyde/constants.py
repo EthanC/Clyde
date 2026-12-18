@@ -159,6 +159,15 @@ Component only supports URLs with this scheme.
 https://docs.discord.com/developers/reference#uploading-files
 """
 
+ATTACHMENT_WAVEFORM_MAX_LENGTH: Final[int] = 400
+"""
+Maximum number of characters allowed in the base64 encoded waveform of a voice message,
+which is 300 data points. Discord's documentation describes waveforms of up to 256 data
+points.
+
+https://docs.discord.com/developers/resources/message#voice-messages
+"""
+
 ATTACHMENT_TITLE_MAX_LENGTH: Final[int] = 1024
 """
 Maximum number of characters allowed in an Attachment title.

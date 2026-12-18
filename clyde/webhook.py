@@ -45,6 +45,7 @@ from clyde.constants import (
     ATTACHMENT_DESCRIPTION_MAX_LENGTH,
     ATTACHMENT_TITLE_MAX_LENGTH,
     ATTACHMENT_URL_SCHEME,
+    ATTACHMENT_WAVEFORM_MAX_LENGTH,
     AUDIT_LOG_REASON_MAX_LENGTH,
     MESSAGE_ACTION_ROW_MAX_COUNT,
     MESSAGE_ATTACHMENT_MAX_COUNT,
@@ -146,6 +147,11 @@ class _AttachmentRequest(Struct, kw_only=True):
 
     is_spoiler: UnsetType | bool = msgspec.field(default=UNSET)
     """Whether the file should be a spoiler (blurred)."""
+
+    waveform: (
+        UnsetType | Annotated[str, Meta(max_length=ATTACHMENT_WAVEFORM_MAX_LENGTH)]
+    ) = msgspec.field(default=UNSET)
+    """Base64 encoded preview of the audio in a voice message."""
 
 
 class AllowedMentionTypes(StrEnum):
@@ -419,6 +425,8 @@ class MessageFlags(IntEnum):
 
         SUPPRESS_NOTIFICATIONS (int): This message will not trigger push and desktop notifications.
 
+        IS_VOICE_MESSAGE (int): This message is a voice message.
+
         IS_COMPONENTS_V2 (int): Allows you to create fully Component-driven messages.
     """
 
@@ -427,6 +435,9 @@ class MessageFlags(IntEnum):
 
     SUPPRESS_NOTIFICATIONS = 1 << 12
     """This message will not trigger push and desktop notifications."""
+
+    IS_VOICE_MESSAGE = 1 << 13
+    """This message is a voice message. Discord's Webhook documentation does not list this flag."""
 
     IS_COMPONENTS_V2 = 1 << 15
     """Allows you to create fully Component-driven messages."""
@@ -1261,9 +1272,13 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
         spoiler: bool = False,
         description: UnsetType | str = UNSET,
         title: UnsetType | str = UNSET,
+        waveform: UnsetType | bytes | str = UNSET,
     ) -> "Webhook":
         """
         Add a file Attachment to the Webhook instance.
+
+        To send a voice message, attach an audio file and set the
+        ``IS_VOICE_MESSAGE`` flag.
 
         In a Components V2 message, an Attachment is only displayed when a Component
         references it using the ``attachment://<filename>`` syntax. A File, Thumbnail,
@@ -1282,6 +1297,9 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
 
             title (str): Title of the file, displayed in place of its filename.
 
+            waveform (bytes | str): Preview of the audio in a voice message, with one
+                byte for each data point, or those bytes encoded as base64.
+
         Returns:
             self (Webhook): The modified Webhook instance.
         """
@@ -1299,6 +1317,9 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
 
         if spoiler:
             attachment.set_spoiler(True)
+
+        if not isinstance(waveform, UnsetType):
+            attachment.set_waveform(waveform)
 
         self._attachments.append(attachment)
 
@@ -1975,6 +1996,7 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
             title=attachment.title,
             description=attachment.description,
             is_spoiler=attachment.spoiler,
+            waveform=attachment.waveform,
         )
 
     def _build_payload(
