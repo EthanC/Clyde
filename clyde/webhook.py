@@ -234,14 +234,24 @@ class AllowedMentions(Struct, kw_only=True):
         return False
 
     def _validate(self: Self) -> None:
-        """Validate that no Allowed Mention Type is parsed alongside a list of its IDs."""
+        """Validate the combinations of Allowed Mentions that Discord rejects."""
+        entries: dict[str, UnsetType | list[AllowedMentionTypes] | list[str]] = {
+            "parse": self.parse,
+            "roles": self.roles,
+            "users": self.users,
+        }
+
+        for name, values in entries.items():
+            if isinstance(values, list) and len(set(values)) != len(values):
+                raise ValueError(f"Allowed Mentions {name} cannot contain duplicates")
+
         if not isinstance(self.parse, list):
             return
 
         for parse in self.parse:
             if self._has_ids(parse):
                 raise ValueError(
-                    f'Allowed Mentions cannot parse "{parse.value}" and list {parse.value} to mention at the same time'
+                    f'Allowed Mentions cannot parse "{parse}" and list {parse} to mention at the same time'
                 )
 
     def remove_parse(
@@ -1531,9 +1541,6 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
         """Convert applicable data types and validate the Webhook prior to serialization."""
         self._sync_component_owners()
 
-        if isinstance(self.allowed_mentions, AllowedMentions):
-            self.allowed_mentions._validate()
-
         attachment_bytes: int = sum(
             len(attachment.content)
             for attachment in self._valid_attachments()
@@ -1624,6 +1631,9 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
         self._validate_components(edit)
         self._validate_limits(edit)
         self._validate_totals()
+
+        if isinstance(self.allowed_mentions, AllowedMentions):
+            self.allowed_mentions._validate()
 
     def _validate_limits(self: Self, edit: bool) -> None:
         """Validate payload fields against their declared types and limits."""

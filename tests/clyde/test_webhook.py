@@ -1248,6 +1248,38 @@ def test_webhook_allowed_mentions_exclusive() -> None:
             webhook.edit_message(STRING_ID_USER)
 
 
+def test_webhook_allowed_mentions_unique() -> None:
+    """
+    A test-case to validate that Allowed Mentions cannot repeat a type of mention or an
+    ID, which Discord rejects.
+    """
+    # Discord allows an ID to be listed as both a user and a role
+    res: Response = (
+        Webhook(url=STRING_URL_WEBHOOK, content=STRING_SHORT)
+        .set_allowed_mentions(
+            AllowedMentions(users=[STRING_ID_USER], roles=[STRING_ID_USER])
+        )
+        .execute()
+    )
+
+    assert isinstance(res, Response) and res.ok
+
+    for mentions, name in (
+        (AllowedMentions(parse=[AllowedMentionTypes.USER_MENTIONS] * 2), "parse"),
+        (AllowedMentions(roles=[STRING_ID_ROLE] * 2), "roles"),
+        (AllowedMentions(users=[STRING_ID_USER] * 2), "users"),
+    ):
+        webhook: Webhook = Webhook(
+            url=STRING_URL_WEBHOOK, content=STRING_SHORT, allowed_mentions=mentions
+        )
+
+        with pytest.raises(ValueError, match=f"{name} cannot contain duplicates"):
+            webhook.execute()
+
+        with pytest.raises(ValueError, match=f"{name} cannot contain duplicates"):
+            webhook.edit_message(STRING_ID_USER)
+
+
 def test_webhook_allowed_mentions_branches() -> None:
     """Validate Allowed Mentions mutations through a live Webhook request."""
     blocked_users = AllowedMentions(users=[STRING_ID_USER])
