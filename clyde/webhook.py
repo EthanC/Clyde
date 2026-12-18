@@ -29,6 +29,7 @@ from clyde.component import (
     _unregister_component_owner,
 )
 from clyde.components.action_row import ActionRow
+from clyde.components.button import LinkButton
 from clyde.components.collapsible import Collapsible
 from clyde.components.container import Container
 from clyde.components.file import File
@@ -1722,15 +1723,8 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
         ):
             # An edited message keeps its IS_COMPONENTS_V2 flag, so only a new message
             # is known to use legacy Components.
-            if (
-                not edit
-                and isinstance(self.components, list)
-                and len(self.components) > MESSAGE_ACTION_ROW_MAX_COUNT
-            ):
-                raise ValueError(
-                    f"Webhook messages cannot contain more than {MESSAGE_ACTION_ROW_MAX_COUNT:,} "
-                    "Action Rows without the IS_COMPONENTS_V2 flag"
-                )
+            if not edit and isinstance(self.components, list):
+                self._validate_legacy_components(self.components)
 
             return
 
@@ -1757,6 +1751,24 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
         if incompatible_fields:
             fields: str = ", ".join(incompatible_fields)
             raise ValueError(f"COMPONENTS cannot be combined with non-null {fields}")
+
+    @staticmethod
+    def _validate_legacy_components(components: list[TopLevelComponent]) -> None:
+        """Validate the Components of a new message without the IS_COMPONENTS_V2 flag."""
+        if any(
+            not isinstance(component, ActionRow | LinkButton)
+            for component in _iter_components(components)
+        ):
+            raise ValueError(
+                "Webhook messages without the IS_COMPONENTS_V2 flag only support "
+                "Action Rows and Link Buttons"
+            )
+
+        if len(components) > MESSAGE_ACTION_ROW_MAX_COUNT:
+            raise ValueError(
+                f"Webhook messages cannot contain more than {MESSAGE_ACTION_ROW_MAX_COUNT:,} "
+                "Action Rows without the IS_COMPONENTS_V2 flag"
+            )
 
     def _sync_component_owners(self: Self) -> None:
         """Synchronize non-serialized ownership for the current Component tree."""

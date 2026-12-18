@@ -34,6 +34,7 @@ from clyde.components import (
     OverflowMenu,
     OverflowMenuGroup,
     Section,
+    Seperator,
     TextDisplay,
     Thumbnail,
     UnfurledMediaItem,
@@ -723,6 +724,33 @@ def test_limit_legacy_action_rows() -> None:
 
     with pytest.raises(ValueError, match="without the IS_COMPONENTS_V2 flag"):
         _message(components=_action_rows(MESSAGE_ACTION_ROW_MAX_COUNT + 1)).execute()
+
+
+def test_limit_legacy_component_types() -> None:
+    """
+    A test-case to validate that a message without the IS_COMPONENTS_V2 flag only
+    accepts Action Rows of Link Buttons, and that other Components are rejected before
+    execution.
+    """
+    text: TextDisplay = TextDisplay(content=STRING_WORD)
+
+    for component in (
+        text,
+        Section(components=[text], accessory=_button()),
+        MediaGallery(
+            items=[MediaGalleryItem(media=UnfurledMediaItem(url=STRING_URL_IMAGE_1))]
+        ),
+        Seperator(),
+        Container(components=[text]),
+        Collapsible(items=[_collapsible_item()]),
+        ActionRow(
+            components=[
+                OverflowMenu(groups=[OverflowMenuGroup(components=[_menu_item()])])
+            ]
+        ),
+    ):
+        with pytest.raises(ValueError, match="only support Action Rows and Link"):
+            _message(components=[component]).execute()
 
 
 def test_limit_legacy_action_rows_edit() -> None:
