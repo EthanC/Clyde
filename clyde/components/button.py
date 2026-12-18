@@ -76,6 +76,8 @@ class LinkButton(Button, kw_only=True):
         url (str): URL for link-style Buttons.
 
         emoji (Emoji | None): Emoji that appears on the Button.
+
+        disabled (bool | None): Whether the Button is disabled.
     """
 
     type: ComponentTypes = msgspec.field(default=ComponentTypes.BUTTON)
@@ -94,6 +96,9 @@ class LinkButton(Button, kw_only=True):
 
     emoji: UnsetType | Emoji = msgspec.field(default=UNSET)
     """Emoji that appears on the Button."""
+
+    disabled: UnsetType | bool = msgspec.field(default=UNSET)
+    """Whether the Button is disabled."""
 
     def set_label(self: Self, label: str) -> "LinkButton":
         """
@@ -161,5 +166,30 @@ class LinkButton(Button, kw_only=True):
             self (LinkButton): The modified Link Button instance.
         """
         self.emoji = UNSET
+
+        return self
+
+    def set_disabled(self: Self, disabled: bool) -> "LinkButton":
+        """
+        Set whether the Link Button is disabled.
+
+        Arguments:
+            disabled (bool): True if the Button should be disabled.
+
+        Returns:
+            self (LinkButton): The modified Link Button instance.
+        """
+        self.disabled = disabled
+
+        return self
+
+    def remove_disabled(self: Self) -> "LinkButton":
+        """
+        Remove whether the Link Button is disabled.
+
+        Returns:
+            self (LinkButton): The modified Link Button instance.
+        """
+        self.disabled = UNSET
 
         return self

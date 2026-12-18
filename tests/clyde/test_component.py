@@ -121,6 +121,30 @@ def test_component_link_button() -> None:
     assert isinstance(res, Response) and res.ok
 
 
+def test_component_link_button_disabled() -> None:
+    """
+    A test-case to validate that Discord accepts and returns the disabled state of a
+    Link Button Component.
+    """
+
+    webhook: Webhook = Webhook(url=STRING_URL_WEBHOOK).set_wait(True)
+    button: LinkButton = LinkButton(label=STRING_WORD, url=STRING_URL_GITHUB)
+
+    assert button.set_disabled(True) is button
+    webhook.add_component(
+        ActionRow(
+            components=[button, LinkButton(label=STRING_WORD, url=STRING_URL_DISCORD)]
+        )
+    )
+
+    res: Response = webhook.execute()
+    buttons: list[dict] = res.json()["components"][0]["components"]
+
+    assert isinstance(res, Response) and res.ok
+    assert buttons[0]["disabled"] is True
+    assert not buttons[1].get("disabled")
+
+
 def test_component_link_button_emoji() -> None:
     """
     A test-case to validate the creation and execution of a Webhook with Link Button
@@ -684,6 +708,11 @@ def test_component_mutator_branches() -> None:
     assert buttons[3].remove_emoji() is buttons[3]
     assert buttons[3].emoji is UNSET
     assert "emoji" not in msgspec.to_builtins(buttons[3])
+    assert buttons[3].set_disabled(True) is buttons[3]
+    assert msgspec.to_builtins(buttons[3])["disabled"] is True
+    assert buttons[3].remove_disabled() is buttons[3]
+    assert buttons[3].disabled is UNSET
+    assert "disabled" not in msgspec.to_builtins(buttons[3])
 
     menu_items: list[LinkMenuActionItem] = [
         LinkMenuActionItem(label=f"Item {index}", url=STRING_URL_GITHUB)
