@@ -63,6 +63,7 @@ from clyde.constants import (
     MENU_ACTION_ITEM_LABEL_MAX_LENGTH,
     MENU_ACTION_ITEM_URL_MAX_LENGTH,
     MESSAGE_CONTENT_MAX_LENGTH,
+    MESSAGE_EMBED_TEXT_MAX_LENGTH,
     MESSAGE_TEXT_DISPLAY_CONTENT_MAX_LENGTH,
     OVERFLOW_MENU_GROUP_LABEL_MAX_LENGTH,
     OVERFLOW_MENU_GROUP_MAX_COUNT,
@@ -437,6 +438,55 @@ def test_limit_overflow_menu_groups() -> None:
     ).execute()
 
     assert isinstance(res, Response) and res.ok
+
+
+def _embeds(footer: int) -> Webhook:
+    """
+    Return a Webhook that sends Embeds which fill every text limit, alongside a second
+    Embed with footer text of the given length.
+    """
+    return Webhook(
+        url=STRING_URL_WEBHOOK,
+        embeds=[
+            Embed(
+                title=_text(EMBED_TITLE_MAX_LENGTH),
+                description=_text(EMBED_DESCRIPTION_MAX_LENGTH),
+                author=EmbedAuthor(name=_text(EMBED_AUTHOR_NAME_MAX_LENGTH)),
+                fields=[
+                    EmbedField(
+                        name=_text(EMBED_FIELD_NAME_MAX_LENGTH),
+                        value=_text(EMBED_FIELD_VALUE_MAX_LENGTH),
+                    )
+                ],
+            ),
+            Embed(
+                # Surrounding whitespace and alt text do not count toward the total
+                footer=EmbedFooter(text=f"  {_text(footer)}  "),
+                image=EmbedImage(url=STRING_URL_IMAGE_1, description=STRING_SHORT),
+            ),
+        ],
+    )
+
+
+def test_limit_embed_total() -> None:
+    """
+    A test-case to validate that Discord accepts Embeds which reach the total character
+    limit of a message, and that exceeding it is rejected before execution.
+    """
+    remaining: int = MESSAGE_EMBED_TEXT_MAX_LENGTH - (
+        EMBED_TITLE_MAX_LENGTH
+        + EMBED_DESCRIPTION_MAX_LENGTH
+        + EMBED_AUTHOR_NAME_MAX_LENGTH
+        + EMBED_FIELD_NAME_MAX_LENGTH
+        + EMBED_FIELD_VALUE_MAX_LENGTH
+    )
+
+    res: Response = _embeds(remaining).execute()
+
+    assert isinstance(res, Response) and res.ok
+
+    with pytest.raises(ValueError, match="characters across all Embeds"):
+        _embeds(remaining + 1).execute()
 
 
 def _text_displays(nested: int) -> Webhook:

@@ -425,6 +425,23 @@ class Embed(Struct, kw_only=True, dict=True):
 
         return copied
 
+    def _text_length(self: Self) -> int:
+        """Return the number of characters that count toward Discord's Embed total."""
+        texts: list[UnsetType | str] = [self.title, self.description]
+
+        if isinstance(self.footer, EmbedFooter):
+            texts.append(self.footer.text)
+
+        if isinstance(self.author, EmbedAuthor):
+            texts.append(self.author.name)
+
+        if isinstance(self.fields, list):
+            for field in self.fields:
+                texts.extend((field.name, field.value))
+
+        # Discord trims surrounding whitespace before measuring text
+        return sum(len(text.strip()) for text in texts if isinstance(text, str))
+
     def _images(self: Self) -> list[EmbedImage]:
         """Return every image associated with the Embed in display order."""
         additional_images: list[EmbedImage] = cast(

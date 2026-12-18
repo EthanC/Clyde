@@ -45,6 +45,7 @@ from clyde.constants import (
     MESSAGE_COMPONENT_MAX_COUNT,
     MESSAGE_CONTENT_MAX_LENGTH,
     MESSAGE_EMBED_MAX_COUNT,
+    MESSAGE_EMBED_TEXT_MAX_LENGTH,
     MESSAGE_TEXT_DISPLAY_CONTENT_MAX_LENGTH,
     WEBHOOK_APPLIED_TAG_MAX_COUNT,
     WEBHOOK_FILE_UPLOAD_MAX_SIZE,
@@ -1868,6 +1869,15 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
 
     def _validate_totals(self: Self) -> None:
         """Validate the limits Discord places on a message as a whole."""
+        if isinstance(self.embeds, list):
+            embed_length: int = sum(embed._text_length() for embed in self.embeds)
+
+            if embed_length > MESSAGE_EMBED_TEXT_MAX_LENGTH:
+                raise ValueError(
+                    "Webhook messages cannot contain more than "
+                    f"{MESSAGE_EMBED_TEXT_MAX_LENGTH:,} characters across all Embeds"
+                )
+
         if isinstance(self.components, list):
             # Discord trims surrounding whitespace before measuring text
             text_length: int = sum(

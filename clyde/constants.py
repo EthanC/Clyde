@@ -43,6 +43,14 @@ Maximum total number of Embeds allowed in a message.
 https://docs.discord.com/developers/resources/message#embed-object-embed-limits
 """
 
+MESSAGE_EMBED_TEXT_MAX_LENGTH: Final[int] = 6000
+"""
+Maximum number of characters allowed across the title, description, field names, field
+values, footer text, and author name of every Embed in a message.
+
+https://docs.discord.com/developers/resources/message#embed-object-embed-limits
+"""
+
 MESSAGE_COMPONENT_MAX_COUNT: Final[int] = 40
 """
 Maximum total number of Components allowed in a Components V2 message.
