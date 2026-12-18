@@ -1,6 +1,7 @@
 """Define the Webhook class and its associates."""
 
 import logging
+import unicodedata
 from asyncio import sleep as async_sleep
 from asyncio import to_thread
 from base64 import b64encode
@@ -36,6 +37,7 @@ from clyde.components.overflow_menu import OverflowMenu
 from clyde.components.section import Section
 from clyde.components.seperator import Seperator
 from clyde.components.text_display import TextDisplay
+from clyde.components.thumbnail import Thumbnail
 from clyde.constants import (
     ALLOWED_MENTIONS_ROLE_MAX_COUNT,
     ALLOWED_MENTIONS_USER_MAX_COUNT,
@@ -1239,7 +1241,9 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
         Add a file Attachment to the Webhook instance.
 
         In a Components V2 message, an Attachment is only displayed when a Component
-        references it using the ``attachment://<filename>`` syntax.
+        references it using the ``attachment://<filename>`` syntax. A File, Thumbnail,
+        or Media Gallery Component that references a file which is not attached is
+        rejected before the request is sent.
 
         Arguments:
             filename (str): Name of the file to attach.
@@ -1604,16 +1608,6 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
             for nested_component in _iter_components(self.components):
                 if isinstance(nested_component, OverflowMenu):
                     nested_component._validate_item_count(nested_component.groups)
-                elif isinstance(nested_component, File):
-                    file_url: UnsetType | str = nested_component.file.url
-
-                    if not (
-                        isinstance(file_url, str)
-                        and file_url.startswith(ATTACHMENT_URL_SCHEME)
-                    ):
-                        raise ValueError(
-                            f"File Components only support {ATTACHMENT_URL_SCHEME}<filename> references"
-                        )
 
                 component_id: UnsetType | int = nested_component.id
 
@@ -1630,6 +1624,7 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
 
         self._validate_components(edit)
         self._validate_limits(edit)
+        self._validate_attachment_references(edit)
         self._validate_totals()
 
         if isinstance(self.allowed_mentions, AllowedMentions):
@@ -1936,6 +1931,85 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
             for embed in embeds
             for payload_embed in embed._payload_embeds()
         ]
+
+    def _validate_attachment_references(self: Self, edit: bool) -> None:
+        """Validate that Components only reference Attachments the request includes."""
+        if not isinstance(self.components, list):
+            return
+
+        urls: list[UnsetType | str] = []
+
+        for component in _iter_components(self.components):
+            if isinstance(component, File):
+                if self._attachment_reference(component.file.url) is None:
+                    raise ValueError(
+                        f"File Components only support {ATTACHMENT_URL_SCHEME}<filename> references"
+                    )
+
+                urls.append(component.file.url)
+            elif isinstance(component, Thumbnail):
+                urls.append(component.media.url)
+            elif isinstance(component, MediaGallery):
+                urls.extend(item.media.url for item in component.items)
+
+        filenames: list[UnsetType | str] = [
+            attachment.filename for attachment in self._valid_attachments()
+        ]
+
+        if edit:
+            # An edit that leaves Attachments untouched keeps files Clyde cannot see
+            if not isinstance(self._attachment_manifest, list):
+                return
+
+            filenames.extend(
+                attachment.filename for attachment in self._attachment_manifest
+            )
+
+        keys: set[str] = {
+            self._attachment_key(filename)
+            for filename in filenames
+            if isinstance(filename, str)
+        }
+
+        for url in urls:
+            reference: str | None = self._attachment_reference(url)
+
+            if reference is not None and self._attachment_key(reference) not in keys:
+                raise ValueError(
+                    f'Components reference "{ATTACHMENT_URL_SCHEME}{reference}", '
+                    "which is not an Attachment of the message"
+                )
+
+    @staticmethod
+    def _attachment_reference(url: UnsetType | str) -> str | None:
+        """Return the filename an attachment:// URL references, or None for other URLs."""
+        if not isinstance(url, str):
+            return None
+
+        # Discord ignores surrounding whitespace and the case of the scheme
+        url = url.strip()
+
+        if url[: len(ATTACHMENT_URL_SCHEME)].lower() != ATTACHMENT_URL_SCHEME:
+            return None
+
+        return url[len(ATTACHMENT_URL_SCHEME) :]
+
+    @staticmethod
+    def _attachment_key(filename: str) -> str:
+        """
+        Reduce a filename to the characters Discord compares when resolving a reference.
+
+        Discord sanitizes a filename and a reference before comparing them, so the two
+        do not have to match exactly. Only unaccented letters and digits always survive,
+        which makes this comparison no stricter than Discord's.
+        """
+        ascii_filename: str = (
+            unicodedata.normalize("NFKD", filename)
+            .encode("ascii", "ignore")
+            .decode("ascii")
+        )
+
+        return "".join(character for character in ascii_filename if character.isalnum())
 
     def _validate_totals(self: Self) -> None:
         """Validate the limits Discord places on a message as a whole."""

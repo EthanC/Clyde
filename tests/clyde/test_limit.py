@@ -1,4 +1,5 @@
 from collections.abc import Callable
+from pathlib import Path
 from time import sleep
 from typing import Any, cast
 
@@ -668,7 +669,13 @@ def test_limit_file_attachment_scheme() -> None:
 
     res: Response = (
         _components(
-            File(file=UnfurledMediaItem(url=f"{ATTACHMENT_URL_SCHEME}{filename}"))
+            File(file=UnfurledMediaItem(url=f"{ATTACHMENT_URL_SCHEME}{filename}")),
+            # Discord ignores surrounding whitespace and the case of the scheme
+            File(
+                file=UnfurledMediaItem(
+                    url=f" {ATTACHMENT_URL_SCHEME.upper()}{filename} "
+                )
+            ),
         )
         .add_attachment(filename, STRING_SHORT.encode())
         .execute()
@@ -681,6 +688,84 @@ def test_limit_file_attachment_scheme() -> None:
             ValueError, match="File Components only support attachment://"
         ):
             _components(File(file=file)).execute()
+
+
+def _references(url: str) -> Webhook:
+    """
+    Return a Webhook that references an Attachment from a File, a Thumbnail, and a Media
+    Gallery Component.
+    """
+    media: UnfurledMediaItem = UnfurledMediaItem(url=url)
+
+    return _components(
+        File(file=media),
+        Section(
+            components=[TextDisplay(content=STRING_WORD)],
+            accessory=Thumbnail(media=media),
+        ),
+        MediaGallery(items=[MediaGalleryItem(media=media)]),
+    )
+
+
+def test_limit_attachment_references() -> None:
+    """
+    A test-case to validate that Discord accepts Components which reference an uploaded
+    file by the name Discord sanitizes it to, and that a reference to a file which is
+    not uploaded is rejected before execution.
+    """
+    image: Path = Path("tests/clyde/data/icon_3.png")
+
+    res: Response = (
+        _references(f"{ATTACHMENT_URL_SCHEME}limit_icon_3.png")
+        .add_attachment("limit icon (3).png", image)
+        .execute()
+    )
+
+    assert isinstance(res, Response) and res.ok
+
+    for component in (
+        File(file=UnfurledMediaItem(url=f"{ATTACHMENT_URL_SCHEME}missing.png")),
+        Section(
+            components=[TextDisplay(content=STRING_WORD)],
+            accessory=Thumbnail(
+                media=UnfurledMediaItem(url=f"{ATTACHMENT_URL_SCHEME}missing.png")
+            ),
+        ),
+        MediaGallery(
+            items=[
+                MediaGalleryItem(
+                    media=UnfurledMediaItem(url=f"{ATTACHMENT_URL_SCHEME}Limit.png")
+                )
+            ]
+        ),
+    ):
+        with pytest.raises(ValueError, match="is not an Attachment of the message"):
+            _components(component).add_attachment("limit.png", image).execute()
+
+
+def test_limit_attachment_references_edit() -> None:
+    """
+    A test-case to validate that an edit may reference a file the message already has,
+    unless the edit removes it.
+    """
+    filename: str = "limit.txt"
+    file: File = File(file=UnfurledMediaItem(url=f"{ATTACHMENT_URL_SCHEME}{filename}"))
+
+    message_id: str = (
+        _components(file)
+        .add_attachment(filename, STRING_SHORT.encode())
+        .set_wait(True)
+        .execute()
+        .json()["id"]
+    )
+    editor: Webhook = _components(TextDisplay(content=STRING_WORD), file)
+
+    res: Response = editor.edit_message(message_id)
+
+    assert isinstance(res, Response) and res.ok
+
+    with pytest.raises(ValueError, match="is not an Attachment of the message"):
+        editor.clear_attachments().edit_message(message_id)
 
 
 def test_limit_poll_duration_minimum() -> None:
