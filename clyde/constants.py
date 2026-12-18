@@ -81,6 +81,19 @@ Maximum number of characters allowed across every Text Display in a message.
 https://docs.discord.com/developers/components/reference#text-display
 """
 
+MESSAGE_TEXT_MAX_SIZE: Final[int] = 10 * 1024
+"""
+Maximum combined size in bytes, encoded as UTF-8, of the text in a message.
+
+Discord rejects a message that is too large to store, which text made of multi-byte
+characters reaches well before the character limits. Discord enforces this limit without
+documenting it, and its exact threshold falls as the name and avatar of the Webhook
+grow. Discord accepted at most 10,167 bytes of text when measured, so text above this
+value is always rejected, while text slightly below it can still be.
+
+https://docs.discord.com/developers/resources/webhook#execute-webhook
+"""
+
 ALLOWED_MENTIONS_ROLE_MAX_COUNT: Final[int] = 100
 """
 Maximum number of role IDs allowed in an Allowed Mentions object.

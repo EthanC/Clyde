@@ -70,6 +70,7 @@ from clyde.constants import (
     MESSAGE_CONTENT_MAX_LENGTH,
     MESSAGE_EMBED_TEXT_MAX_LENGTH,
     MESSAGE_TEXT_DISPLAY_CONTENT_MAX_LENGTH,
+    MESSAGE_TEXT_MAX_SIZE,
     OVERFLOW_MENU_GROUP_LABEL_MAX_LENGTH,
     OVERFLOW_MENU_GROUP_MAX_COUNT,
     POLL_ANSWER_MAX_COUNT,
@@ -537,6 +538,45 @@ def test_limit_text_display_total() -> None:
 
     with pytest.raises(ValueError, match="characters across all Text Displays"):
         _text_displays(half + 1).execute()
+
+
+def test_limit_text_size() -> None:
+    """
+    A test-case to validate that Discord accepts multi-byte text which approaches the
+    size limit of a message, and that text over the limit is rejected before execution,
+    even though it is within every character limit.
+    """
+    character: str = "\u20ac"
+    size: int = len(character.encode())
+
+    # Discord's threshold falls as the name and avatar of the Webhook grow
+    accepted: int = (MESSAGE_TEXT_MAX_SIZE - 240) // size
+    alt_text: str = character * (EMBED_IMAGE_DESCRIPTION_MAX_LENGTH // 4)
+
+    res: Response = _components(TextDisplay(content=character * accepted)).execute()
+
+    assert isinstance(res, Response) and res.ok
+
+    for webhook in (
+        _components(TextDisplay(content=character * TEXT_DISPLAY_CONTENT_MAX_LENGTH)),
+        _embed(description=character * EMBED_DESCRIPTION_MAX_LENGTH),
+        Webhook(
+            url=STRING_URL_WEBHOOK,
+            content=character * MESSAGE_CONTENT_MAX_LENGTH,
+            embeds=[
+                Embed(
+                    image=EmbedImage(url=STRING_URL_IMAGE_1, description=alt_text),
+                    thumbnail=EmbedThumbnail(
+                        url=STRING_URL_ICON_1, description=alt_text
+                    ),
+                )
+            ],
+        ),
+    ):
+        with pytest.raises(
+            ValueError, match=f"which exceeds the {MESSAGE_TEXT_MAX_SIZE:,} bytes"
+        ):
+            webhook.execute()
 
 
 def test_limit_ignores_surrounding_whitespace() -> None:

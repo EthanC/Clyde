@@ -52,6 +52,7 @@ from clyde.constants import (
     MESSAGE_EMBED_MAX_COUNT,
     MESSAGE_EMBED_TEXT_MAX_LENGTH,
     MESSAGE_TEXT_DISPLAY_CONTENT_MAX_LENGTH,
+    MESSAGE_TEXT_MAX_SIZE,
     WEBHOOK_APPLIED_TAG_MAX_COUNT,
     WEBHOOK_FILE_UPLOAD_MAX_SIZE,
 )
@@ -438,7 +439,8 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
     ``execute`` and ``edit_message`` validate the payload against its declared types
     and the limits in ``clyde.constants`` before sending, and raise ``ValueError``
     when a value is invalid. Surrounding whitespace does not count toward a text
-    limit, as Discord trims it.
+    limit, as Discord trims it. Text made of multi-byte characters can reach
+    ``MESSAGE_TEXT_MAX_SIZE`` before it reaches a character limit.
 
     All HTTP methods accept a keyword-only ``request_policy``. HTTP failures
     raise ``niquests.HTTPError``; network failures retain their
@@ -2035,6 +2037,34 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
                     "Webhook messages cannot contain more than "
                     f"{MESSAGE_TEXT_DISPLAY_CONTENT_MAX_LENGTH:,} characters across all Text Displays"
                 )
+
+        text_size: int = self._text_size()
+
+        if text_size > MESSAGE_TEXT_MAX_SIZE:
+            raise ValueError(
+                f"Webhook message text is {text_size:,} bytes, which exceeds the "
+                f"{MESSAGE_TEXT_MAX_SIZE:,} bytes Discord accepts"
+            )
+
+    def _text_size(self: Self) -> int:
+        """Return the UTF-8 size of the message text, which Discord stores in full."""
+        # Discord trims surrounding whitespace before storing text
+        size: int = 0
+
+        if isinstance(self.content, str):
+            size += len(self.content.strip().encode())
+
+        if isinstance(self.embeds, list):
+            size += sum(embed._text_size() for embed in self.embeds)
+
+        if isinstance(self.components, list):
+            size += sum(
+                len(component.content.strip().encode())
+                for component in _iter_components(self.components)
+                if isinstance(component, TextDisplay)
+            )
+
+        return size
 
     @staticmethod
     def _trim_whitespace(value: Any) -> Any:

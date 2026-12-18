@@ -425,8 +425,8 @@ class Embed(Struct, kw_only=True, dict=True):
 
         return copied
 
-    def _text_length(self: Self) -> int:
-        """Return the number of characters that count toward Discord's Embed total."""
+    def _texts(self: Self) -> list[str]:
+        """Return the text that counts toward Discord's Embed total, as Discord measures it."""
         texts: list[UnsetType | str] = [self.title, self.description]
 
         if isinstance(self.footer, EmbedFooter):
@@ -440,7 +440,22 @@ class Embed(Struct, kw_only=True, dict=True):
                 texts.extend((field.name, field.value))
 
         # Discord trims surrounding whitespace before measuring text
-        return sum(len(text.strip()) for text in texts if isinstance(text, str))
+        return [text.strip() for text in texts if isinstance(text, str)]
+
+    def _text_length(self: Self) -> int:
+        """Return the number of characters that count toward Discord's Embed total."""
+        return sum(len(text) for text in self._texts())
+
+    def _text_size(self: Self) -> int:
+        """Return the UTF-8 size of the text Discord stores for the Embed."""
+        texts: list[str] = self._texts()
+
+        # Alt text does not count toward the Embed total, but Discord still stores it
+        for image in (*self._images(), self.thumbnail):
+            if not isinstance(image, UnsetType) and isinstance(image.description, str):
+                texts.append(image.description.strip())
+
+        return sum(len(text.encode()) for text in texts)
 
     def _images(self: Self) -> list[EmbedImage]:
         """Return every image associated with the Embed in display order."""
