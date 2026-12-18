@@ -8,7 +8,7 @@ from clyde.components.media_gallery import MediaGallery, MediaGalleryItem
 from clyde.components.section import Section
 from clyde.components.seperator import Seperator, SeperatorSpacing
 from clyde.components.text_display import TextDisplay
-from clyde.components.thumbnail import Thumbnail
+from clyde.components.thumbnail import Thumbnail, ThumbnailSizes
 from clyde.components.unfurled_media_item import UnfurledMediaItem
 
 __all__: list[str] = [
@@ -23,5 +23,6 @@ __all__: list[str] = [
     "SeperatorSpacing",
     "TextDisplay",
     "Thumbnail",
+    "ThumbnailSizes",
     "UnfurledMediaItem",
 ]

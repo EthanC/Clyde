@@ -1,5 +1,6 @@
 from time import sleep
 
+import msgspec
 import pytest
 from msgspec import UNSET
 from niquests import Response
@@ -17,6 +18,7 @@ from clyde.components import (
     SeperatorSpacing,
     TextDisplay,
     Thumbnail,
+    ThumbnailSizes,
     UnfurledMediaItem,
 )
 from clyde.components.button import ButtonStyles
@@ -302,6 +304,7 @@ def test_component_thumbnail() -> None:
     thumbnail.set_media(STRING_URL_ICON_1)
     thumbnail.set_description(STRING_SHORT)
     thumbnail.set_spoiler(True)
+    thumbnail.set_size(ThumbnailSizes.SMALL)
     section.add_component(TextDisplay(content=STRING_SHORT))
     section.add_component(TextDisplay(content=STRING_MEDIUM))
     section.add_component(TextDisplay(content=STRING_SHORT))
@@ -400,6 +403,7 @@ def test_component_mutator_branches() -> None:
         media=UnfurledMediaItem(url=STRING_URL_ICON_1),
         description=STRING_SHORT,
         spoiler=True,
+        size=ThumbnailSizes.MEDIUM,
     )
     assert thumbnail.set_media(thumbnail_media) is thumbnail
     assert thumbnail.media is thumbnail_media
@@ -407,6 +411,12 @@ def test_component_mutator_branches() -> None:
     assert thumbnail.description is UNSET
     assert thumbnail.remove_spoiler() is thumbnail
     assert thumbnail.spoiler is UNSET
+    assert thumbnail.size is ThumbnailSizes.MEDIUM
+    assert thumbnail.set_size(ThumbnailSizes.LARGE) is thumbnail
+    assert msgspec.to_builtins(thumbnail)["size"] == 1
+    assert thumbnail.remove_size() is thumbnail
+    assert thumbnail.size is UNSET
+    assert "size" not in msgspec.to_builtins(thumbnail)
 
     section: Section = Section(components=section_text[:1], accessory=thumbnail)
     assert section.add_component(section_text[1:]) is section

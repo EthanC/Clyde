@@ -1,5 +1,6 @@
 """Define the Thumbnail class and its associates."""
 
+from enum import IntEnum
 from typing import Self
 
 import msgspec
@@ -7,6 +8,43 @@ from msgspec import UNSET, UnsetType
 
 from clyde.component import Component, ComponentTypes
 from clyde.components.unfurled_media_item import UnfurledMediaItem
+
+
+class ThumbnailSizes(IntEnum):
+    """
+    An enumeration representing the display size of a Thumbnail.
+
+    Thumbnails are square. Responsive sizes switch to a smaller size when the message has
+    less room to display, such as on mobile.
+
+    https://discord.com/developers/docs/components/reference#thumbnail-thumbnail-sizes
+
+    Attributes:
+        LARGE_RESPONSIVE (int): The large size, smaller on narrower layouts (default).
+
+        LARGE (int): The large size.
+
+        MEDIUM_RESPONSIVE (int): The medium size, smaller on narrower layouts.
+
+        MEDIUM (int): The medium size.
+
+        SMALL (int): The small size.
+    """
+
+    LARGE_RESPONSIVE = 0
+    """Large, smaller on narrower layouts (default)."""
+
+    LARGE = 1
+    """Large."""
+
+    MEDIUM_RESPONSIVE = 2
+    """Medium, smaller on narrower layouts."""
+
+    MEDIUM = 3
+    """Medium."""
+
+    SMALL = 4
+    """Small."""
 
 
 class Thumbnail(Component, kw_only=True, tag="Thumbnail"):
@@ -26,6 +64,8 @@ class Thumbnail(Component, kw_only=True, tag="Thumbnail"):
         description (str | None): Alt text for the media.
 
         spoiler (bool | None): Whether the Thumbnail should be a spoiler (blurred).
+
+        size (ThumbnailSizes | None): Display size of the Thumbnail.
     """
 
     type: ComponentTypes = msgspec.field(default=ComponentTypes.THUMBNAIL)
@@ -39,6 +79,9 @@ class Thumbnail(Component, kw_only=True, tag="Thumbnail"):
 
     spoiler: UnsetType | bool = msgspec.field(default=UNSET)
     """Whether the Thumbnail should be a spoiler (blurred)."""
+
+    size: UnsetType | ThumbnailSizes = msgspec.field(default=UNSET)
+    """Display size of the Thumbnail."""
 
     def set_media(self: Self, media: UnfurledMediaItem | str) -> "Thumbnail":
         """
@@ -104,5 +147,32 @@ class Thumbnail(Component, kw_only=True, tag="Thumbnail"):
             self (Thumbnail): The modified Thumbnail instance.
         """
         self.spoiler = UNSET
+
+        return self
+
+    def set_size(self: Self, size: ThumbnailSizes) -> "Thumbnail":
+        """
+        Set the display size of the Thumbnail.
+
+        Arguments:
+            size (ThumbnailSizes): The display size of the Thumbnail.
+
+        Returns:
+            self (Thumbnail): The modified Thumbnail instance.
+        """
+        self.size = size
+
+        return self
+
+    def remove_size(self: Self) -> "Thumbnail":
+        """
+        Remove the display size from the Thumbnail.
+
+        Discord displays the Thumbnail at the default size, ThumbnailSizes.LARGE_RESPONSIVE.
+
+        Returns:
+            self (Thumbnail): The modified Thumbnail instance.
+        """
+        self.size = UNSET
 
         return self
