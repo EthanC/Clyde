@@ -20,6 +20,7 @@ from clyde.constants import (
     EMBED_IMAGE_MAX_COUNT,
     EMBED_THUMBNAIL_DESCRIPTION_MAX_LENGTH,
     EMBED_TITLE_MAX_LENGTH,
+    EMBED_URL_MAX_LENGTH,
 )
 
 _ADDITIONAL_IMAGES_KEY: Final[str] = "_clyde_additional_images"
@@ -56,7 +57,9 @@ class EmbedFooter(Struct, kw_only=True):
     )
     """Footer text."""
 
-    icon_url: UnsetType | str = msgspec.field(default=UNSET)
+    icon_url: UnsetType | Annotated[str, Meta(max_length=EMBED_URL_MAX_LENGTH)] = (
+        msgspec.field(default=UNSET)
+    )
     """URL of Footer icon (only supports HTTP(S) and Attachments)."""
 
     def set_text(self: Self, text: str) -> "EmbedFooter":
@@ -101,7 +104,7 @@ class EmbedImage(Struct, kw_only=True):
             characters.
     """
 
-    url: str = msgspec.field()
+    url: Annotated[str, Meta(max_length=EMBED_URL_MAX_LENGTH)] = msgspec.field()
     """Source URL of image (only supports HTTP(S) and Attachments)."""
 
     description: (
@@ -163,7 +166,7 @@ class EmbedThumbnail(Struct, kw_only=True):
             characters.
     """
 
-    url: str = msgspec.field()
+    url: Annotated[str, Meta(max_length=EMBED_URL_MAX_LENGTH)] = msgspec.field()
     """Source URL of Thumbnail (only supports HTTP(S) and Attachments)."""
 
     description: (
@@ -232,10 +235,14 @@ class EmbedAuthor(Struct, kw_only=True):
     )
     """Name of author."""
 
-    url: UnsetType | str = msgspec.field(default=UNSET)
+    url: UnsetType | Annotated[str, Meta(max_length=EMBED_URL_MAX_LENGTH)] = (
+        msgspec.field(default=UNSET)
+    )
     """URL of author (only supports HTTP(S))."""
 
-    icon_url: UnsetType | str = msgspec.field(default=UNSET)
+    icon_url: UnsetType | Annotated[str, Meta(max_length=EMBED_URL_MAX_LENGTH)] = (
+        msgspec.field(default=UNSET)
+    )
     """URL of author icon (only supports HTTP(S) and Attachments)."""
 
     def set_name(self: Self, name: str) -> "EmbedAuthor":
@@ -374,7 +381,9 @@ class Embed(Struct, kw_only=True, dict=True):
     ) = msgspec.field(default=UNSET)
     """Description of Embed."""
 
-    url: UnsetType | str = msgspec.field(default=UNSET)
+    url: UnsetType | Annotated[str, Meta(max_length=EMBED_URL_MAX_LENGTH)] = (
+        msgspec.field(default=UNSET)
+    )
     """URL of Embed."""
 
     timestamp: UnsetType | str = msgspec.field(default=UNSET)

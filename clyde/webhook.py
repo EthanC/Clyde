@@ -54,6 +54,7 @@ from clyde.constants import (
     MESSAGE_TEXT_DISPLAY_CONTENT_MAX_LENGTH,
     MESSAGE_TEXT_MAX_SIZE,
     WEBHOOK_APPLIED_TAG_MAX_COUNT,
+    WEBHOOK_AVATAR_URL_MAX_LENGTH,
     WEBHOOK_FILE_UPLOAD_MAX_SIZE,
     WEBHOOK_THREAD_NAME_MAX_LENGTH,
     WEBHOOK_USERNAME_MAX_LENGTH,
@@ -543,8 +544,10 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
     ) = msgspec.field(default=UNSET)
     """Override the default username of the Webhook; 1 to 80 characters."""
 
-    avatar_url: UnsetType | str = msgspec.field(default=UNSET)
-    """Override the default avatar of the Webhook."""
+    avatar_url: (
+        UnsetType | Annotated[str, Meta(max_length=WEBHOOK_AVATAR_URL_MAX_LENGTH)]
+    ) = msgspec.field(default=UNSET)
+    """Override the default avatar of the Webhook; a URL of up to 2,048 characters."""
 
     tts: UnsetType | bool = msgspec.field(default=UNSET)
     """True if this is a TTS message."""

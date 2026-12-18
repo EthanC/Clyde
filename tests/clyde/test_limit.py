@@ -60,6 +60,7 @@ from clyde.constants import (
     EMBED_IMAGE_DESCRIPTION_MAX_LENGTH,
     EMBED_THUMBNAIL_DESCRIPTION_MAX_LENGTH,
     EMBED_TITLE_MAX_LENGTH,
+    EMBED_URL_MAX_LENGTH,
     MEDIA_GALLERY_ITEM_DESCRIPTION_MAX_LENGTH,
     MEDIA_GALLERY_ITEM_MAX_COUNT,
     MENU_ACTION_ITEM_DESCRIPTION_MAX_LENGTH,
@@ -80,7 +81,9 @@ from clyde.constants import (
     SECTION_COMPONENT_MAX_COUNT,
     TEXT_DISPLAY_CONTENT_MAX_LENGTH,
     THUMBNAIL_DESCRIPTION_MAX_LENGTH,
+    UNFURLED_MEDIA_ITEM_URL_MAX_LENGTH,
     WEBHOOK_APPLIED_TAG_MAX_COUNT,
+    WEBHOOK_AVATAR_URL_MAX_LENGTH,
     WEBHOOK_THREAD_NAME_MAX_LENGTH,
     WEBHOOK_USERNAME_FORBIDDEN_NAMES,
     WEBHOOK_USERNAME_FORBIDDEN_SUBSTRINGS,
@@ -235,6 +238,50 @@ LIMITS: list[Any] = [
         WEBHOOK_USERNAME_MAX_LENGTH,
         lambda size: _message(username=_text(size)),
         id="WEBHOOK_USERNAME_MAX_LENGTH",
+    ),
+    pytest.param(
+        WEBHOOK_AVATAR_URL_MAX_LENGTH,
+        lambda size: _message(avatar_url=_url(size)),
+        id="WEBHOOK_AVATAR_URL_MAX_LENGTH",
+    ),
+    pytest.param(
+        EMBED_URL_MAX_LENGTH,
+        lambda size: _embed(title=STRING_WORD, url=_url(size)),
+        id="EMBED_URL_MAX_LENGTH",
+    ),
+    pytest.param(
+        EMBED_URL_MAX_LENGTH,
+        lambda size: _embed(image=EmbedImage(url=_url(size))),
+        id="EMBED_URL_MAX_LENGTH-image",
+    ),
+    pytest.param(
+        EMBED_URL_MAX_LENGTH,
+        lambda size: _embed(thumbnail=EmbedThumbnail(url=_url(size))),
+        id="EMBED_URL_MAX_LENGTH-thumbnail",
+    ),
+    pytest.param(
+        EMBED_URL_MAX_LENGTH,
+        lambda size: _embed(author=EmbedAuthor(name=STRING_WORD, url=_url(size))),
+        id="EMBED_URL_MAX_LENGTH-author",
+    ),
+    pytest.param(
+        EMBED_URL_MAX_LENGTH,
+        lambda size: _embed(author=EmbedAuthor(name=STRING_WORD, icon_url=_url(size))),
+        id="EMBED_URL_MAX_LENGTH-author-icon",
+    ),
+    pytest.param(
+        EMBED_URL_MAX_LENGTH,
+        lambda size: _embed(footer=EmbedFooter(text=STRING_WORD, icon_url=_url(size))),
+        id="EMBED_URL_MAX_LENGTH-footer-icon",
+    ),
+    pytest.param(
+        UNFURLED_MEDIA_ITEM_URL_MAX_LENGTH,
+        lambda size: _components(
+            MediaGallery(
+                items=[MediaGalleryItem(media=UnfurledMediaItem(url=_url(size)))]
+            )
+        ),
+        id="UNFURLED_MEDIA_ITEM_URL_MAX_LENGTH",
     ),
     pytest.param(
         ALLOWED_MENTIONS_ROLE_MAX_COUNT,

@@ -1,9 +1,11 @@
 """Define the Unfurled Media Item class and its associates."""
 
-from typing import Self
+from typing import Annotated, Self
 
 import msgspec
-from msgspec import UNSET, Struct, UnsetType
+from msgspec import UNSET, Meta, Struct, UnsetType
+
+from clyde.constants import UNFURLED_MEDIA_ITEM_URL_MAX_LENGTH
 
 
 class UnfurledMediaItem(Struct, kw_only=True):
@@ -16,7 +18,9 @@ class UnfurledMediaItem(Struct, kw_only=True):
         url (str): Supports arbitrary URLs and attachment://<filename> references.
     """
 
-    url: UnsetType | str = msgspec.field(default=UNSET)
+    url: (
+        UnsetType | Annotated[str, Meta(max_length=UNFURLED_MEDIA_ITEM_URL_MAX_LENGTH)]
+    ) = msgspec.field(default=UNSET)
     """Supports arbitrary URLs and attachment://<filename> references."""
 
     def set_url(self: Self, url: str) -> "UnfurledMediaItem":

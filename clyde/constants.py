@@ -44,6 +44,13 @@ Names that a Webhook cannot use as its username, regardless of case.
 https://docs.discord.com/developers/resources/user#usernames-and-nicknames
 """
 
+WEBHOOK_AVATAR_URL_MAX_LENGTH: Final[int] = 2048
+"""
+Maximum number of characters allowed in the URL of a Webhook avatar.
+
+https://docs.discord.com/developers/resources/webhook#execute-webhook
+"""
+
 WEBHOOK_THREAD_NAME_MAX_LENGTH: Final[int] = 100
 """
 Maximum number of characters allowed in the name of a thread that a Webhook creates.
@@ -180,6 +187,14 @@ Maximum number of characters allowed in an Embed description.
 https://docs.discord.com/developers/resources/message#embed-object-embed-limits
 """
 
+EMBED_URL_MAX_LENGTH: Final[int] = 2048
+"""
+Maximum number of characters allowed in each URL of an Embed, including those of its
+images, author, and footer. Discord enforces this limit without documenting it.
+
+https://docs.discord.com/developers/resources/message#embed-object
+"""
+
 EMBED_COLOR_MAX_VALUE: Final[int] = 0xFFFFFF
 """
 Maximum value allowed for the color code of an Embed.
@@ -314,6 +329,15 @@ CONTAINER_ACCENT_COLOR_MAX_VALUE: Final[int] = 0xFFFFFF
 Maximum value allowed for the accent color of a Container.
 
 https://docs.discord.com/developers/components/reference#container
+"""
+
+UNFURLED_MEDIA_ITEM_URL_MAX_LENGTH: Final[int] = 2048
+"""
+Maximum number of characters allowed in the URL of an Unfurled Media Item, which a
+Thumbnail, Media Gallery Item, or File uses. Discord enforces this limit without
+documenting it.
+
+https://docs.discord.com/developers/components/reference#unfurled-media-item
 """
 
 THUMBNAIL_DESCRIPTION_MAX_LENGTH: Final[int] = 1024
