@@ -12,25 +12,31 @@ class TimestampStyles(StrEnum):
     """
 
     SHORT_TIME = "t"
-    """Example Output: 4:20 PM"""
+    """Short Time. Example Output: 4:20 PM"""
 
     LONG_TIME = "T"
-    """Example Output: 4:20:30 PM"""
+    """Medium Time. Example Output: 4:20:30 PM"""
 
     SHORT_DATE = "d"
-    """Example Output: 4/20/2025"""
+    """Short Date. Example Output: 4/20/2025"""
 
     LONG_DATE = "D"
-    """Example Output: April 20, 2025"""
+    """Long Date. Example Output: April 20, 2025"""
 
     SHORT_DATE_TIME = "f"
-    """Example Output: April 20, 2025 04:20 PM"""
+    """Long Date, Short Time. Example Output: April 20, 2025 at 4:20 PM"""
 
     LONG_DATE_TIME = "F"
-    """Example Output: Sunday, April 20, 2025 04:20 PM"""
+    """Full Date, Short Time. Example Output: Sunday, April 20, 2025 at 4:20 PM"""
+
+    SHORT_DATE_SHORT_TIME = "s"
+    """Short Date, Short Time. Example Output: 4/20/2025, 4:20 PM"""
+
+    SHORT_DATE_MEDIUM_TIME = "S"
+    """Short Date, Medium Time. Example Output: 4/20/2025, 4:20:30 PM"""
 
     RELATIVE_TIME = "R"
-    """Example Output: 2 months ago"""
+    """Relative Time. Example Output: 2 months ago"""
 
 
 class Timestamp:
@@ -85,6 +91,8 @@ class Timestamp:
         """
         Format the provided timestamp as Long Time.
 
+        Discord calls this style Medium Time.
+
         Example Output: 4:20:30 PM
 
         Arguments:
@@ -130,7 +138,9 @@ class Timestamp:
         """
         Format the provided timestamp as Short Date/Time.
 
-        Example Output: April 20, 2025 04:20 PM
+        Discord calls this style Long Date, Short Time.
+
+        Example Output: April 20, 2025 at 4:20 PM
 
         Arguments:
             value (int | float | str | datetime): The timestamp expressed in seconds.
@@ -145,7 +155,9 @@ class Timestamp:
         """
         Format the provided timestamp as Long Date/Time.
 
-        Example Output: Sunday, April 20, 2025 04:20 PM
+        Discord calls this style Full Date, Short Time.
+
+        Example Output: Sunday, April 20, 2025 at 4:20 PM
 
         Arguments:
             value (int | float | str | datetime): The timestamp expressed in seconds.
@@ -154,6 +166,36 @@ class Timestamp:
             timestamp (str): The formatted timestamp.
         """
         return Timestamp.timestamp(value, TimestampStyles.LONG_DATE_TIME)
+
+    @staticmethod
+    def short_date_short_time(value: int | float | str | datetime) -> str:
+        """
+        Format the provided timestamp as Short Date, Short Time.
+
+        Example Output: 4/20/2025, 4:20 PM
+
+        Arguments:
+            value (int | float | str | datetime): The timestamp expressed in seconds.
+
+        Returns:
+            timestamp (str): The formatted timestamp.
+        """
+        return Timestamp.timestamp(value, TimestampStyles.SHORT_DATE_SHORT_TIME)
+
+    @staticmethod
+    def short_date_medium_time(value: int | float | str | datetime) -> str:
+        """
+        Format the provided timestamp as Short Date, Medium Time.
+
+        Example Output: 4/20/2025, 4:20:30 PM
+
+        Arguments:
+            value (int | float | str | datetime): The timestamp expressed in seconds.
+
+        Returns:
+            timestamp (str): The formatted timestamp.
+        """
+        return Timestamp.timestamp(value, TimestampStyles.SHORT_DATE_MEDIUM_TIME)
 
     @staticmethod
     def relative_time(value: int | float | str | datetime) -> str:

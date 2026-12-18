@@ -1098,7 +1098,7 @@ def test_webhook_timestamp() -> None:
     A test-case to validate the successful execution of a Webhook instance
     with timestamp formatting.
     """
-    webhook: Webhook = Webhook(url=STRING_URL_WEBHOOK)
+    webhook: Webhook = Webhook(url=STRING_URL_WEBHOOK).set_wait(True)
 
     content: str = ""
 
@@ -1107,19 +1107,23 @@ def test_webhook_timestamp() -> None:
     content += Timestamp.long_time(INT_TIMESTAMP) + "\n"
     content += Timestamp.relative_time(INT_TIMESTAMP) + "\n"
     content += Timestamp.short_date(INT_TIMESTAMP) + "\n"
+    content += Timestamp.short_date_medium_time(INT_TIMESTAMP) + "\n"
+    content += Timestamp.short_date_short_time(INT_TIMESTAMP) + "\n"
     content += Timestamp.short_date_time(INT_TIMESTAMP) + "\n"
     content += Timestamp.short_time(INT_TIMESTAMP) + "\n"
     content += Timestamp.short_time(FLOAT_TIMESTAMP) + "\n"
     content += Timestamp.short_time(STRING_TIMESTAMP) + "\n"
-    content += (
-        Timestamp.short_time(datetime.fromtimestamp(INT_TIMESTAMP, tz=UTC)) + "\n"
-    )
+    content += Timestamp.short_time(datetime.fromtimestamp(INT_TIMESTAMP, tz=UTC))
+
+    assert Timestamp.short_date_short_time(INT_TIMESTAMP) == f"<t:{INT_TIMESTAMP}:s>"
+    assert Timestamp.short_date_medium_time(INT_TIMESTAMP) == f"<t:{INT_TIMESTAMP}:S>"
 
     webhook.set_content(content=content)
 
     res: Response = webhook.execute()
 
     assert isinstance(res, Response) and res.ok
+    assert res.json()["content"] == content
 
 
 def test_webhook_allowed_mentions_branches() -> None:
