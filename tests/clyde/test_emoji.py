@@ -46,6 +46,58 @@ def delay() -> None:
     sleep(FLOAT_TEST_DELAY)
 
 
+def test_emoji_name_validate() -> None:
+    """
+    A test-case to validate that Discord accepts a standard emoji which includes ASCII
+    characters, and that an Emoji which cannot identify an emoji is rejected before
+    execution.
+    """
+    res: Response = (
+        Webhook(url=STRING_URL_WEBHOOK)
+        .add_component(
+            ActionRow(
+                components=[
+                    LinkButton(url=STRING_URL_GITHUB, emoji=Emoji(name=name))
+                    for name in ("\u00a9", "1\ufe0f\u20e3", "#\u20e3")
+                ]
+            )
+        )
+        .execute()
+    )
+
+    assert isinstance(res, Response) and res.ok
+
+    for emoji, message in (
+        (Emoji(), "require a name or an ID"),
+        (Emoji(animated=True), "require a name or an ID"),
+        (Emoji(name=""), "require a name or an ID"),
+        (Emoji(name="wave"), "must be a Unicode emoji"),
+        (Emoji(name="1"), "must be a Unicode emoji"),
+    ):
+        webhook: Webhook = Webhook(url=STRING_URL_WEBHOOK).add_component(
+            ActionRow(
+                components=[
+                    OverflowMenu(
+                        groups=[
+                            OverflowMenuGroup(
+                                components=[
+                                    LinkMenuActionItem(
+                                        label=STRING_WORD,
+                                        url=STRING_URL_DISCORD,
+                                        emoji=emoji,
+                                    )
+                                ]
+                            )
+                        ]
+                    )
+                ]
+            )
+        )
+
+        with pytest.raises(ValueError, match=message):
+            webhook.execute()
+
+
 def test_emoji_custom_components() -> None:
     """
     A test-case to validate the successful execution of a Webhook with a custom emoji on

@@ -34,7 +34,7 @@ from clyde.components.collapsible import Collapsible
 from clyde.components.container import Container
 from clyde.components.file import File
 from clyde.components.media_gallery import MediaGallery
-from clyde.components.overflow_menu import OverflowMenu
+from clyde.components.overflow_menu import LinkMenuActionItem, OverflowMenu
 from clyde.components.section import Section
 from clyde.components.seperator import Seperator
 from clyde.components.text_display import TextDisplay
@@ -61,6 +61,7 @@ from clyde.constants import (
     WEBHOOK_USERNAME_MAX_LENGTH,
 )
 from clyde.embed import Embed
+from clyde.emoji import Emoji
 from clyde.message import Message
 from clyde.poll import Poll
 from clyde.transport import RequestPolicy, _RequestBudget
@@ -1694,6 +1695,7 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
         if not edit and isinstance(self.username, str):
             Validation.validate_username(self.username)
 
+        self._validate_emojis()
         self._validate_attachment_references(edit)
         self._validate_totals()
 
@@ -2019,6 +2021,24 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
             for embed in embeds
             for payload_embed in embed._payload_embeds()
         ]
+
+    def _validate_emojis(self: Self) -> None:
+        """Validate the Emoji of every Component and Poll answer."""
+        emojis: list[UnsetType | Emoji] = []
+
+        if isinstance(self.components, list):
+            emojis.extend(
+                component.emoji
+                for component in _iter_components(self.components)
+                if isinstance(component, LinkButton | LinkMenuActionItem)
+            )
+
+        if isinstance(self.poll, Poll):
+            emojis.extend(answer.poll_media.emoji for answer in self.poll.answers)
+
+        for emoji in emojis:
+            if isinstance(emoji, Emoji):
+                emoji._validate()
 
     def _validate_attachment_references(self: Self, edit: bool) -> None:
         """Validate that Components only reference Attachments the request includes."""

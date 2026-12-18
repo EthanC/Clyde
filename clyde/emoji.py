@@ -36,6 +36,20 @@ class Emoji(Struct, kw_only=True):
     animated: UnsetType | bool = msgspec.field(default=UNSET)
     """Whether the custom emoji is animated."""
 
+    def _validate(self: Self) -> None:
+        """Validate that the Emoji identifies a custom or a standard emoji."""
+        if not isinstance(self.id, UnsetType) and self.id:
+            return
+
+        if not isinstance(self.name, str) or not self.name.strip():
+            raise ValueError("Emoji require a name or an ID")
+
+        # No Unicode emoji consists of ASCII characters alone
+        if self.name.strip().isascii():
+            raise ValueError(
+                f'Emoji name "{self.name}" must be a Unicode emoji, not a shortcode, unless the Emoji has an ID'
+            )
+
     def set_name(self: Self, name: str) -> "Emoji":
         """
         Set the name of the Emoji.

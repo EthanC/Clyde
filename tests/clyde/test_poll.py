@@ -96,7 +96,6 @@ def test_poll_emoji() -> None:
     assert isinstance(res, Response) and res.ok
 
 
-@pytest.mark.xfail
 def test_poll_emoji_validate() -> None:
     """
     A test-case to validate the failure to execute a Webhook with a Poll whose answer
@@ -117,10 +116,9 @@ def test_poll_emoji_validate() -> None:
             ],
         )
     )
-    res: Response = webhook.execute()
-
     # Webhook execution is expected to fail due to the emoji name being a shortcode
-    assert isinstance(res, Response) and res.ok
+    with pytest.raises(ValueError, match="must be a Unicode emoji"):
+        webhook.execute()
 
 
 def test_poll_answers_validate() -> None:
