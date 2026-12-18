@@ -5,6 +5,12 @@ from datetime import datetime
 from msgspec import Meta, Struct, inspect
 from msgspec.inspect import Field, StrType, StructType, Type, UnionType, type_info
 
+from clyde.constants import (
+    WEBHOOK_USERNAME_FORBIDDEN_NAMES,
+    WEBHOOK_USERNAME_FORBIDDEN_SUBSTRINGS,
+    WEBHOOK_USERNAME_MAX_LENGTH,
+)
+
 
 class Validation:
     """Define static methods for reusable data validation and conversion."""
@@ -26,6 +32,39 @@ class Validation:
                 value = value[1:]
 
             value = int(value, base=16)
+
+        return value
+
+    @staticmethod
+    def validate_username(value: str) -> str:
+        """
+        Validate the username of a Webhook.
+
+        Arguments:
+            value (str): The username to validate.
+
+        Returns:
+            value (str): The validated username.
+
+        Raises:
+            ValueError: Discord does not accept the username.
+        """
+        # Discord trims surrounding whitespace before validating a name
+        name: str = value.strip()
+
+        if not 1 <= len(name) <= WEBHOOK_USERNAME_MAX_LENGTH:
+            raise ValueError(
+                f"Webhook username must be between 1 and {WEBHOOK_USERNAME_MAX_LENGTH} characters"
+            )
+
+        lowered: str = name.lower()
+
+        for substring in WEBHOOK_USERNAME_FORBIDDEN_SUBSTRINGS:
+            if substring in lowered:
+                raise ValueError(f'Webhook username cannot contain "{substring}"')
+
+        if lowered in WEBHOOK_USERNAME_FORBIDDEN_NAMES:
+            raise ValueError(f'Webhook username cannot be "{lowered}"')
 
         return value
 

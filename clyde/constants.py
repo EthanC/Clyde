@@ -16,6 +16,34 @@ than one file of this size in a request.
 https://docs.discord.com/developers/reference#uploading-files
 """
 
+WEBHOOK_USERNAME_MAX_LENGTH: Final[int] = 80
+"""
+Maximum number of characters allowed in the username of a Webhook.
+
+https://docs.discord.com/developers/resources/webhook#create-webhook
+"""
+
+WEBHOOK_USERNAME_FORBIDDEN_SUBSTRINGS: Final[tuple[str, ...]] = (
+    "```",
+    "clyde",
+    "discord",
+    "system message",
+    "wumpus",
+)
+"""
+Text that the username of a Webhook cannot contain, regardless of case. Discord does not
+document every restriction, so it can reject other names.
+
+https://docs.discord.com/developers/resources/user#usernames-and-nicknames
+"""
+
+WEBHOOK_USERNAME_FORBIDDEN_NAMES: Final[tuple[str, ...]] = ("everyone", "here")
+"""
+Names that a Webhook cannot use as its username, regardless of case.
+
+https://docs.discord.com/developers/resources/user#usernames-and-nicknames
+"""
+
 WEBHOOK_APPLIED_TAG_MAX_COUNT: Final[int] = 5
 """
 Maximum number of tags a Webhook can apply to the thread it creates.

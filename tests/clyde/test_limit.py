@@ -81,6 +81,9 @@ from clyde.constants import (
     TEXT_DISPLAY_CONTENT_MAX_LENGTH,
     THUMBNAIL_DESCRIPTION_MAX_LENGTH,
     WEBHOOK_APPLIED_TAG_MAX_COUNT,
+    WEBHOOK_USERNAME_FORBIDDEN_NAMES,
+    WEBHOOK_USERNAME_FORBIDDEN_SUBSTRINGS,
+    WEBHOOK_USERNAME_MAX_LENGTH,
 )
 
 from .constants import (
@@ -226,6 +229,11 @@ LIMITS: list[Any] = [
         MESSAGE_CONTENT_MAX_LENGTH,
         lambda size: Webhook(url=STRING_URL_WEBHOOK, content=_text(size)),
         id="MESSAGE_CONTENT_MAX_LENGTH",
+    ),
+    pytest.param(
+        WEBHOOK_USERNAME_MAX_LENGTH,
+        lambda size: _message(username=_text(size)),
+        id="WEBHOOK_USERNAME_MAX_LENGTH",
     ),
     pytest.param(
         ALLOWED_MENTIONS_ROLE_MAX_COUNT,

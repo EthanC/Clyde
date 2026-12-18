@@ -55,6 +55,7 @@ from clyde.constants import (
     MESSAGE_TEXT_MAX_SIZE,
     WEBHOOK_APPLIED_TAG_MAX_COUNT,
     WEBHOOK_FILE_UPLOAD_MAX_SIZE,
+    WEBHOOK_USERNAME_MAX_LENGTH,
 )
 from clyde.embed import Embed
 from clyde.message import Message
@@ -469,7 +470,9 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
 
         content (str): The message contents (up to 2000 characters).
 
-        username (str): Override the default username of the Webhook.
+        username (str): Override the default username of the Webhook; 1 to 80
+            characters. Discord reserves some names, such as those which contain
+            "discord".
 
         avatar_url (str): Override the default avatar of the Webhook.
 
@@ -533,8 +536,11 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
     ) = msgspec.field(default=UNSET)
     """The message contents (up to 2000 characters)."""
 
-    username: UnsetType | str = msgspec.field(default=UNSET)
-    """Override the default username of the Webhook."""
+    username: (
+        UnsetType
+        | Annotated[str, Meta(min_length=1, max_length=WEBHOOK_USERNAME_MAX_LENGTH)]
+    ) = msgspec.field(default=UNSET)
+    """Override the default username of the Webhook; 1 to 80 characters."""
 
     avatar_url: UnsetType | str = msgspec.field(default=UNSET)
     """Override the default avatar of the Webhook."""
@@ -708,7 +714,8 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
         https://docs.discord.com/developers/resources/webhook#modify-webhook-with-token
 
         Arguments:
-            name (str): New default name for the Webhook.
+            name (str): New default name for the Webhook, with the same rules as
+                ``username``.
 
             avatar (str | bytes | Path | None): New default avatar as an image data URI,
                 image bytes, or image file path. Set to ``None`` to clear it.
@@ -751,7 +758,8 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
         https://docs.discord.com/developers/resources/webhook#modify-webhook-with-token
 
         Arguments:
-            name (str): New default name for the Webhook.
+            name (str): New default name for the Webhook, with the same rules as
+                ``username``.
 
             avatar (str | bytes | Path | None): New default avatar as an image data URI,
                 image bytes, or image file path. Set to ``None`` to clear it.
@@ -1057,7 +1065,9 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
         Set the username of the Webhook instance.
 
         Arguments:
-            username (str): A username. If set to None, the username is cleared.
+            username (str): A username; 1 to 80 characters. Discord reserves some
+                names, such as those which contain "discord". If set to None, the
+                username is cleared.
 
         Returns:
             self (Webhook): The modified Webhook instance.
@@ -1665,6 +1675,10 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
 
         self._validate_components(edit)
         self._validate_limits(edit)
+
+        if not edit and isinstance(self.username, str):
+            Validation.validate_username(self.username)
+
         self._validate_attachment_references(edit)
         self._validate_totals()
 
@@ -1851,6 +1865,9 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
         name: UnsetType | str, avatar: _Avatar, reason: str | None
     ) -> dict[str, Any]:
         """Return request arguments for modifying a Webhook with its token."""
+        if isinstance(name, str):
+            Validation.validate_username(name)
+
         if isinstance(avatar, (bytes, Path)):
             avatar = Webhook._avatar_data(avatar)
 

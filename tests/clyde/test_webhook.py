@@ -33,6 +33,8 @@ from clyde.constants import (
     ATTACHMENT_TITLE_MAX_LENGTH,
     WEBHOOK_APPLIED_TAG_MAX_COUNT,
     WEBHOOK_FILE_UPLOAD_MAX_SIZE,
+    WEBHOOK_USERNAME_FORBIDDEN_NAMES,
+    WEBHOOK_USERNAME_FORBIDDEN_SUBSTRINGS,
 )
 from clyde.webhook import MessageFlags
 
@@ -749,6 +751,42 @@ def test_webhook_max_file_size() -> None:
 
     with pytest.raises(ValueError, match="at least 1 byte"):
         webhook.set_max_file_size(0)
+
+
+def test_webhook_username_reserved() -> None:
+    """
+    A test-case to validate that a username which Discord reserves is rejected before
+    execution and modification, and that similar names are accepted.
+    """
+    for username in ("everyone1", "c l y d e", "``"):
+        res: Response = (
+            Webhook(url=STRING_URL_WEBHOOK, content=STRING_SHORT)
+            .set_username(username)
+            .execute()
+        )
+
+        assert isinstance(res, Response) and res.ok
+
+    webhook: Webhook = Webhook(url=STRING_URL_WEBHOOK, content=STRING_SHORT)
+
+    for username, message in (
+        *(
+            (f"A {substring.upper()} name", f'cannot contain "{substring}"')
+            for substring in WEBHOOK_USERNAME_FORBIDDEN_SUBSTRINGS
+        ),
+        *(
+            (f" {name.title()} ", f'cannot be "{name}"')
+            for name in WEBHOOK_USERNAME_FORBIDDEN_NAMES
+        ),
+    ):
+        with pytest.raises(ValueError, match=message):
+            webhook.set_username(username).execute()
+
+        with pytest.raises(ValueError, match=message):
+            webhook.modify(name=username)
+
+    with pytest.raises(ValueError, match="between 1 and 80 characters"):
+        webhook.modify(name="   ")
 
 
 def test_webhook_set_content() -> None:
