@@ -40,6 +40,13 @@ Maximum combined size in bytes of files uploaded by a Webhook request.
 https://docs.discord.com/developers/reference#uploading-files
 """
 
+WEBHOOK_APPLIED_TAG_MAX_COUNT: Final[int] = 5
+"""
+Maximum number of tags a Webhook can apply to the thread it creates.
+
+https://docs.discord.com/developers/resources/webhook#execute-webhook
+"""
+
 MESSAGE_EMBED_MAX_COUNT: Final[int] = 10
 """
 Maximum total number of Embeds allowed in a message.

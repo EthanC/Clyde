@@ -26,7 +26,11 @@ from clyde import (
     Webhook,
 )
 from clyde.components import File, TextDisplay, UnfurledMediaItem
-from clyde.constants import ATTACHMENT_TITLE_MAX_LENGTH, WEBHOOK_FILE_UPLOAD_MAX_SIZE
+from clyde.constants import (
+    ATTACHMENT_TITLE_MAX_LENGTH,
+    WEBHOOK_APPLIED_TAG_MAX_COUNT,
+    WEBHOOK_FILE_UPLOAD_MAX_SIZE,
+)
 from clyde.webhook import MessageFlags
 
 from .constants import (
@@ -1057,6 +1061,34 @@ def test_webhook_set_thread_name() -> None:
 
     # Do not attempt execution as the Tests Webhook URL is not a valid channel
     assert webhook.thread_name
+
+
+def test_webhook_applied_tags() -> None:
+    """
+    A test-case to validate the applied tag helpers, and that Discord accepts the
+    maximum number of applied tags.
+    """
+    webhook: Webhook = Webhook(url=STRING_URL_WEBHOOK, content=STRING_SHORT)
+    tags: list[str] = [
+        str(int(STRING_ID_ROLE) + index)
+        for index in range(WEBHOOK_APPLIED_TAG_MAX_COUNT + 2)
+    ]
+
+    assert webhook.remove_applied_tag(tags[0]) is webhook
+    assert webhook.add_applied_tag(tags[0]) is webhook
+    assert webhook.add_applied_tag(tags[1:]) is webhook
+    assert webhook.applied_tags == tags
+    assert webhook.remove_applied_tag(tags[0]) is webhook
+    assert webhook.remove_applied_tag(0) is webhook
+    assert webhook.applied_tags == tags[2:]
+
+    # The Tests Webhook URL is not a forum channel, so Discord validates the tags
+    # without applying them
+    res: Response = webhook.execute()
+
+    assert isinstance(res, Response) and res.ok
+    assert webhook.remove_applied_tag(tags[2:]) is webhook
+    assert webhook.applied_tags is UNSET
 
 
 def test_webhook_markdown() -> None:

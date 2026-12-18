@@ -41,6 +41,7 @@ from clyde.constants import (
     ATTACHMENT_TITLE_MAX_LENGTH,
     MESSAGE_COMPONENT_MAX_COUNT,
     MESSAGE_EMBED_MAX_COUNT,
+    WEBHOOK_APPLIED_TAG_MAX_COUNT,
     WEBHOOK_FILE_UPLOAD_MAX_SIZE,
 )
 from clyde.embed import Embed
@@ -435,8 +436,8 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
         thread_name (str): Name of thread to create (requires the Webhook channel
             to be a forum or media channel).
 
-        applied_tags (list[str]): Array of tag ids to apply to the thread (requires
-            the Webhook channel to be a forum or media channel).
+        applied_tags (list[str]): Array of up to 5 tag ids to apply to the thread
+            (requires the Webhook channel to be a forum or media channel).
 
         poll (Poll): A Poll!
 
@@ -509,8 +510,10 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
     thread_name: UnsetType | str = msgspec.field(default=UNSET)
     """Name of thread to create (requires the Webhook channel to be a forum or media channel)."""
 
-    applied_tags: UnsetType | list[str] = msgspec.field(default=UNSET)
-    """Array of tag ids to apply to the thread (requires the Webhook channel to be a forum or media channel)."""
+    applied_tags: (
+        UnsetType | Annotated[list[str], Meta(max_length=WEBHOOK_APPLIED_TAG_MAX_COUNT)]
+    ) = msgspec.field(default=UNSET)
+    """Array of up to 5 tag ids to apply to the thread (requires the Webhook channel to be a forum or media channel)."""
 
     poll: UnsetType | Poll = msgspec.field(default=UNSET)
     """A Poll!"""
@@ -1378,6 +1381,55 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
             self (Webhook): The modified Webhook instance.
         """
         self.thread_name = thread_name
+
+        return self
+
+    def add_applied_tag(self: Self, tag: str | list[str]) -> "Webhook":
+        """
+        Add one or more tags to apply to the thread to create, up to a maximum of five.
+
+        Requires the Webhook channel to be a forum or media channel.
+
+        Arguments:
+            tag (str | list[str]): A tag ID or list of tag IDs.
+
+        Returns:
+            self (Webhook): The modified Webhook instance.
+        """
+        if not isinstance(self.applied_tags, list):
+            self.applied_tags = []
+
+        if isinstance(tag, str):
+            self.applied_tags.append(tag)
+        else:
+            self.applied_tags.extend(tag)
+
+        return self
+
+    def remove_applied_tag(self: Self, tag: str | list[str] | int) -> "Webhook":
+        """
+        Remove one or more tags to apply to the thread to create.
+
+        Arguments:
+            tag (str | list[str] | int): A tag ID, list of tag IDs, or an index
+                to remove.
+
+        Returns:
+            self (Webhook): The modified Webhook instance.
+        """
+        if isinstance(self.applied_tags, list):
+            if isinstance(tag, str):
+                self.applied_tags.remove(tag)
+            elif isinstance(tag, int):
+                self.applied_tags.pop(tag)
+            else:
+                self.applied_tags = [
+                    entry for entry in self.applied_tags if entry not in tag
+                ]
+
+            # Do not retain an empty list
+            if len(self.applied_tags) == 0:
+                self.applied_tags = UNSET
 
         return self
 
