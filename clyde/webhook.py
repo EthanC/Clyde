@@ -1683,6 +1683,10 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
             if isinstance(value, UnsetType) or value is None:
                 continue
 
+            # The extra images of a gallery are only sent as part of expanded Embeds
+            if name == "embeds":
+                value = self._expand_embeds(value)
+
             # Discord trims surrounding whitespace before measuring text
             data: Any = self._trim_whitespace(msgspec.to_builtins(value))
 

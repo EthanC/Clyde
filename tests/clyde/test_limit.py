@@ -148,6 +148,14 @@ def _embed(**fields: Any) -> Webhook:
     return Webhook(url=STRING_URL_WEBHOOK, embeds=[Embed(**fields)])
 
 
+def _gallery(image: EmbedImage) -> Webhook:
+    """Return a Webhook that sends the given image as the second image of a gallery."""
+    embed: Embed = Embed(title=STRING_WORD, url=STRING_URL_GITHUB)
+    embed.add_image([EmbedImage(url=STRING_URL_IMAGE_1), image])
+
+    return Webhook(url=STRING_URL_WEBHOOK, embeds=[embed])
+
+
 def _poll(
     question: str = STRING_WORD,
     answer: str = STRING_WORD,
@@ -282,6 +290,13 @@ LIMITS: list[Any] = [
             image=EmbedImage(url=STRING_URL_IMAGE_1, description=_text(size))
         ),
         id="EMBED_IMAGE_DESCRIPTION_MAX_LENGTH",
+    ),
+    pytest.param(
+        EMBED_IMAGE_DESCRIPTION_MAX_LENGTH,
+        lambda size: _gallery(
+            EmbedImage(url=STRING_URL_IMAGE_1, description=_text(size))
+        ),
+        id="EMBED_IMAGE_DESCRIPTION_MAX_LENGTH-gallery",
     ),
     pytest.param(
         EMBED_THUMBNAIL_DESCRIPTION_MAX_LENGTH,
