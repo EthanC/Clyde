@@ -4,7 +4,7 @@ from time import sleep
 from typing import Any, cast
 
 import pytest
-from niquests import Response
+from niquests import HTTPError, Response
 
 from clyde import (
     AllowedMentions,
@@ -81,6 +81,7 @@ from clyde.constants import (
     TEXT_DISPLAY_CONTENT_MAX_LENGTH,
     THUMBNAIL_DESCRIPTION_MAX_LENGTH,
     WEBHOOK_APPLIED_TAG_MAX_COUNT,
+    WEBHOOK_THREAD_NAME_MAX_LENGTH,
     WEBHOOK_USERNAME_FORBIDDEN_NAMES,
     WEBHOOK_USERNAME_FORBIDDEN_SUBSTRINGS,
     WEBHOOK_USERNAME_MAX_LENGTH,
@@ -600,6 +601,22 @@ def test_limit_text_size() -> None:
             ValueError, match=f"which exceeds the {MESSAGE_TEXT_MAX_SIZE:,} bytes"
         ):
             webhook.execute()
+
+
+def test_limit_thread_name() -> None:
+    """
+    A test-case to validate that Discord accepts the length of a thread name at its
+    limit, and that a longer name is rejected before execution. The test channel is not
+    a forum, so Discord still refuses to create the thread.
+    """
+    with pytest.raises(HTTPError) as caught:
+        _message(thread_name=_text(WEBHOOK_THREAD_NAME_MAX_LENGTH)).execute()
+
+    assert caught.value.response is not None
+    assert "forum channels" in str(caught.value.response.json()["message"])
+
+    with pytest.raises(ValueError, match=r"is invalid: .* <= 100\b"):
+        _message(thread_name=_text(WEBHOOK_THREAD_NAME_MAX_LENGTH + 1)).execute()
 
 
 def test_limit_ignores_surrounding_whitespace() -> None:

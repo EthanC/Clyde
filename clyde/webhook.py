@@ -55,6 +55,7 @@ from clyde.constants import (
     MESSAGE_TEXT_MAX_SIZE,
     WEBHOOK_APPLIED_TAG_MAX_COUNT,
     WEBHOOK_FILE_UPLOAD_MAX_SIZE,
+    WEBHOOK_THREAD_NAME_MAX_LENGTH,
     WEBHOOK_USERNAME_MAX_LENGTH,
 )
 from clyde.embed import Embed
@@ -487,8 +488,8 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
 
         flags (int): Message Flags combined as a bitfield.
 
-        thread_name (str): Name of thread to create (requires the Webhook channel
-            to be a forum or media channel).
+        thread_name (str): Name of thread to create, up to 100 characters (requires
+            the Webhook channel to be a forum or media channel).
 
         applied_tags (list[str]): Array of up to 5 tag ids to apply to the thread
             (requires the Webhook channel to be a forum or media channel).
@@ -566,8 +567,10 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
     flags: UnsetType | None | int = msgspec.field(default=UNSET)
     """Message Flags combined as a bitfield."""
 
-    thread_name: UnsetType | str = msgspec.field(default=UNSET)
-    """Name of thread to create (requires the Webhook channel to be a forum or media channel)."""
+    thread_name: (
+        UnsetType | Annotated[str, Meta(max_length=WEBHOOK_THREAD_NAME_MAX_LENGTH)]
+    ) = msgspec.field(default=UNSET)
+    """Name of thread to create, up to 100 characters (requires the Webhook channel to be a forum or media channel)."""
 
     applied_tags: (
         UnsetType | Annotated[list[str], Meta(max_length=WEBHOOK_APPLIED_TAG_MAX_COUNT)]
@@ -1444,8 +1447,8 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
         Requires the Webhook channel to be a forum or media channel.
 
         Arguments:
-            thread_name (str | None): A thread name. If set to None, the thread_name value
-                is cleared.
+            thread_name (str | None): A thread name of up to 100 characters. If set to
+                None, the thread_name value is cleared.
 
         Returns:
             self (Webhook): The modified Webhook instance.

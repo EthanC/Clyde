@@ -44,6 +44,13 @@ Names that a Webhook cannot use as its username, regardless of case.
 https://docs.discord.com/developers/resources/user#usernames-and-nicknames
 """
 
+WEBHOOK_THREAD_NAME_MAX_LENGTH: Final[int] = 100
+"""
+Maximum number of characters allowed in the name of a thread that a Webhook creates.
+
+https://docs.discord.com/developers/resources/webhook#execute-webhook
+"""
+
 WEBHOOK_APPLIED_TAG_MAX_COUNT: Final[int] = 5
 """
 Maximum number of tags a Webhook can apply to the thread it creates.
