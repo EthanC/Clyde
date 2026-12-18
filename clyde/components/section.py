@@ -10,6 +10,7 @@ from clyde.components.button import LinkButton
 from clyde.components.overflow_menu import OverflowMenu
 from clyde.components.text_display import TextDisplay
 from clyde.components.thumbnail import Thumbnail
+from clyde.constants import SECTION_COMPONENT_MAX_COUNT
 
 
 class Section(Component, kw_only=True, tag="Section"):
@@ -33,9 +34,9 @@ class Section(Component, kw_only=True, tag="Section"):
     type: ComponentTypes = msgspec.field(default=ComponentTypes.SECTION)
     """The value of ComponentTypes.SECTION."""
 
-    components: Annotated[list[TextDisplay], Meta(min_length=1, max_length=3)] = (
-        msgspec.field()
-    )
+    components: Annotated[
+        list[TextDisplay], Meta(min_length=1, max_length=SECTION_COMPONENT_MAX_COUNT)
+    ] = msgspec.field()
     """1-3 Text Display Components."""
 
     accessory: Thumbnail | LinkButton | OverflowMenu = msgspec.field()

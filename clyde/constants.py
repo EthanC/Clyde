@@ -1,37 +1,12 @@
-"""Define constants shared across the Clyde package."""
+"""
+Define the limits Discord places on Webhook requests.
+
+Clyde validates against these values before sending a request. They are public so that
+applications can truncate, paginate, or validate their own content against the same
+limits.
+"""
 
 from typing import Final
-
-EMBED_IMAGE_MAX_COUNT: Final[int] = 4
-"""Maximum number of images allowed in an Embed image gallery."""
-
-EMBED_IMAGE_DESCRIPTION_MAX_LENGTH: Final[int] = 4096
-"""
-Maximum number of characters allowed in an Embed Image description.
-
-https://docs.discord.com/developers/resources/message#embed-object-embed-image-structure
-"""
-
-EMBED_THUMBNAIL_DESCRIPTION_MAX_LENGTH: Final[int] = 4096
-"""
-Maximum number of characters allowed in an Embed Thumbnail description.
-
-https://docs.discord.com/developers/resources/message#embed-object-embed-image-structure
-"""
-
-ATTACHMENT_DESCRIPTION_MAX_LENGTH: Final[int] = 1024
-"""
-Maximum number of characters allowed in an Attachment description.
-
-https://docs.discord.com/developers/resources/message#attachment-object
-"""
-
-ATTACHMENT_TITLE_MAX_LENGTH: Final[int] = 1024
-"""
-Maximum number of characters allowed in an Attachment title.
-
-https://docs.discord.com/developers/resources/message#attachment-object
-"""
 
 WEBHOOK_FILE_UPLOAD_MAX_SIZE: Final[int] = 20 * 1024 * 1024
 """
@@ -43,6 +18,20 @@ https://docs.discord.com/developers/reference#uploading-files
 WEBHOOK_APPLIED_TAG_MAX_COUNT: Final[int] = 5
 """
 Maximum number of tags a Webhook can apply to the thread it creates.
+
+https://docs.discord.com/developers/resources/webhook#execute-webhook
+"""
+
+AUDIT_LOG_REASON_MAX_LENGTH: Final[int] = 512
+"""
+Maximum number of characters allowed in an audit log reason.
+
+https://docs.discord.com/developers/resources/audit-log
+"""
+
+MESSAGE_CONTENT_MAX_LENGTH: Final[int] = 2000
+"""
+Maximum number of characters allowed in the content of a message.
 
 https://docs.discord.com/developers/resources/webhook#execute-webhook
 """
@@ -61,11 +50,189 @@ Maximum total number of Components allowed in a Components V2 message.
 https://docs.discord.com/developers/change-log#raised-component-limits
 """
 
+ALLOWED_MENTIONS_ROLE_MAX_COUNT: Final[int] = 100
+"""
+Maximum number of role IDs allowed in an Allowed Mentions object.
+
+https://docs.discord.com/developers/resources/message#allowed-mentions-object
+"""
+
+ALLOWED_MENTIONS_USER_MAX_COUNT: Final[int] = 100
+"""
+Maximum number of user IDs allowed in an Allowed Mentions object.
+
+https://docs.discord.com/developers/resources/message#allowed-mentions-object
+"""
+
+ATTACHMENT_TITLE_MAX_LENGTH: Final[int] = 1024
+"""
+Maximum number of characters allowed in an Attachment title.
+
+https://docs.discord.com/developers/resources/message#attachment-object
+"""
+
+ATTACHMENT_DESCRIPTION_MAX_LENGTH: Final[int] = 1024
+"""
+Maximum number of characters allowed in an Attachment description.
+
+https://docs.discord.com/developers/resources/message#attachment-object
+"""
+
+EMBED_TITLE_MAX_LENGTH: Final[int] = 256
+"""
+Maximum number of characters allowed in an Embed title.
+
+https://docs.discord.com/developers/resources/message#embed-object-embed-limits
+"""
+
+EMBED_DESCRIPTION_MAX_LENGTH: Final[int] = 4096
+"""
+Maximum number of characters allowed in an Embed description.
+
+https://docs.discord.com/developers/resources/message#embed-object-embed-limits
+"""
+
+EMBED_FIELD_MAX_COUNT: Final[int] = 25
+"""
+Maximum number of fields allowed in an Embed.
+
+https://docs.discord.com/developers/resources/message#embed-object-embed-limits
+"""
+
+EMBED_FIELD_NAME_MAX_LENGTH: Final[int] = 256
+"""
+Maximum number of characters allowed in the name of an Embed Field.
+
+https://docs.discord.com/developers/resources/message#embed-object-embed-limits
+"""
+
+EMBED_FIELD_VALUE_MAX_LENGTH: Final[int] = 1024
+"""
+Maximum number of characters allowed in the value of an Embed Field.
+
+https://docs.discord.com/developers/resources/message#embed-object-embed-limits
+"""
+
+EMBED_FOOTER_TEXT_MAX_LENGTH: Final[int] = 2048
+"""
+Maximum number of characters allowed in the text of an Embed Footer.
+
+https://docs.discord.com/developers/resources/message#embed-object-embed-limits
+"""
+
+EMBED_AUTHOR_NAME_MAX_LENGTH: Final[int] = 256
+"""
+Maximum number of characters allowed in the name of an Embed Author.
+
+https://docs.discord.com/developers/resources/message#embed-object-embed-limits
+"""
+
+EMBED_IMAGE_MAX_COUNT: Final[int] = 4
+"""Maximum number of images allowed in an Embed image gallery."""
+
+EMBED_IMAGE_DESCRIPTION_MAX_LENGTH: Final[int] = 4096
+"""
+Maximum number of characters allowed in an Embed Image description.
+
+https://docs.discord.com/developers/resources/message#embed-object-embed-image-structure
+"""
+
+EMBED_THUMBNAIL_DESCRIPTION_MAX_LENGTH: Final[int] = 4096
+"""
+Maximum number of characters allowed in an Embed Thumbnail description.
+
+https://docs.discord.com/developers/resources/message#embed-object-embed-image-structure
+"""
+
+POLL_QUESTION_TEXT_MAX_LENGTH: Final[int] = 300
+"""
+Maximum number of characters allowed in the text of a Poll question.
+
+https://docs.discord.com/developers/resources/poll#poll-media-object
+"""
+
+POLL_ANSWER_TEXT_MAX_LENGTH: Final[int] = 55
+"""
+Maximum number of characters allowed in the text of a Poll answer.
+
+https://docs.discord.com/developers/resources/poll#poll-media-object
+"""
+
+POLL_ANSWER_MAX_COUNT: Final[int] = 10
+"""
+Maximum number of answers allowed in a Poll.
+
+https://docs.discord.com/developers/resources/poll#poll-create-request-object
+"""
+
 COMPONENT_ID_MAX_VALUE: Final[int] = 2**31 - 1
 """
 Maximum value allowed for the identifier of a Component.
 
 https://docs.discord.com/developers/components/reference#anatomy-of-a-component
+"""
+
+ACTION_ROW_COMPONENT_MAX_COUNT: Final[int] = 5
+"""
+Maximum number of Buttons and Overflow Menus allowed in an Action Row.
+
+https://docs.discord.com/developers/components/reference#action-row
+"""
+
+BUTTON_LABEL_MAX_LENGTH: Final[int] = 80
+"""
+Maximum number of characters allowed in the label of a Button.
+
+https://docs.discord.com/developers/components/reference#button
+"""
+
+SECTION_COMPONENT_MAX_COUNT: Final[int] = 3
+"""
+Maximum number of Text Displays allowed in a Section.
+
+https://docs.discord.com/developers/components/reference#section
+"""
+
+MEDIA_GALLERY_ITEM_MAX_COUNT: Final[int] = 10
+"""
+Maximum number of items allowed in a Media Gallery.
+
+https://docs.discord.com/developers/components/reference#media-gallery
+"""
+
+COLLAPSIBLE_ITEM_MAX_COUNT: Final[int] = 10
+"""
+Maximum number of items allowed in a Collapsible.
+
+https://docs.discord.com/developers/components/reference#collapsible
+"""
+
+COLLAPSIBLE_ITEM_LABEL_MAX_LENGTH: Final[int] = 100
+"""
+Maximum number of characters allowed in the label of a Collapsible Item.
+
+https://docs.discord.com/developers/components/reference#collapsible-collapsible-item-structure
+"""
+
+COLLAPSIBLE_ITEM_DESCRIPTION_MAX_LENGTH: Final[int] = 100
+"""
+Maximum number of characters allowed in the description of a Collapsible Item.
+
+https://docs.discord.com/developers/components/reference#collapsible-collapsible-item-structure
+"""
+
+OVERFLOW_MENU_GROUP_MAX_COUNT: Final[int] = 8
+"""
+Maximum number of groups allowed in an Overflow Menu.
+
+https://docs.discord.com/developers/components/reference#overflow-menu
+"""
+
+OVERFLOW_MENU_GROUP_LABEL_MAX_LENGTH: Final[int] = 80
+"""
+Maximum number of characters allowed in the label of an Overflow Menu Group.
+
+https://docs.discord.com/developers/components/reference#overflow-menu-overflow-menu-group-structure
 """
 
 OVERFLOW_MENU_ACTION_ITEM_MAX_COUNT: Final[int] = 8
@@ -74,3 +241,30 @@ Maximum total number of Menu Action Items allowed across the groups of an Overfl
 
 https://docs.discord.com/developers/components/reference#overflow-menu
 """
+
+MENU_ACTION_ITEM_LABEL_MAX_LENGTH: Final[int] = 80
+"""
+Maximum number of characters allowed in the label of a Menu Action Item.
+
+https://docs.discord.com/developers/components/reference#menu-action-item
+"""
+
+MENU_ACTION_ITEM_DESCRIPTION_MAX_LENGTH: Final[int] = 100
+"""
+Maximum number of characters allowed in the description of a Menu Action Item.
+
+https://docs.discord.com/developers/components/reference#menu-action-item
+"""
+
+MENU_ACTION_ITEM_URL_MAX_LENGTH: Final[int] = 512
+"""
+Maximum number of characters allowed in the URL of a Menu Action Item.
+
+https://docs.discord.com/developers/components/reference#menu-action-item
+"""
+
+MARKDOWN_BULLETED_LIST_MAX_INDENT: Final[int] = 10
+"""Maximum indentation level Discord renders in a bulleted list."""
+
+MARKDOWN_NUMBERED_LIST_MAX_INDENT: Final[int] = 11
+"""Maximum indentation level Discord renders in a numbered list."""

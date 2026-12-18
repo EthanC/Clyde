@@ -13,6 +13,11 @@ from clyde.components.media_gallery import MediaGallery
 from clyde.components.section import Section
 from clyde.components.seperator import Seperator
 from clyde.components.text_display import TextDisplay
+from clyde.constants import (
+    COLLAPSIBLE_ITEM_DESCRIPTION_MAX_LENGTH,
+    COLLAPSIBLE_ITEM_LABEL_MAX_LENGTH,
+    COLLAPSIBLE_ITEM_MAX_COUNT,
+)
 
 _ITEM_COLLAPSIBLES_KEY: Final[str] = "_clyde_collapsibles"
 
@@ -42,12 +47,17 @@ class CollapsibleItem(Struct, kw_only=True, dict=True):
             Section, Text Display, Media Gallery, File, or Separator.
     """
 
-    label: Annotated[str, Meta(min_length=1, max_length=100)] = msgspec.field()
+    label: Annotated[
+        str, Meta(min_length=1, max_length=COLLAPSIBLE_ITEM_LABEL_MAX_LENGTH)
+    ] = msgspec.field()
     """Text shown for the item; max 100 characters."""
 
-    description: UnsetType | Annotated[str, Meta(min_length=1, max_length=100)] = (
-        msgspec.field(default=UNSET)
-    )
+    description: (
+        UnsetType
+        | Annotated[
+            str, Meta(min_length=1, max_length=COLLAPSIBLE_ITEM_DESCRIPTION_MAX_LENGTH)
+        ]
+    ) = msgspec.field(default=UNSET)
     """Text shown below the label; max 100 characters."""
 
     expanded: UnsetType | bool = msgspec.field(default=UNSET)
@@ -248,9 +258,9 @@ class Collapsible(Component, kw_only=True, tag="Collapsible"):
     type: ComponentTypes = msgspec.field(default=ComponentTypes.COLLAPSIBLE)
     """The value of ComponentTypes.COLLAPSIBLE."""
 
-    items: Annotated[list[CollapsibleItem], Meta(min_length=1, max_length=10)] = (
-        msgspec.field()
-    )
+    items: Annotated[
+        list[CollapsibleItem], Meta(min_length=1, max_length=COLLAPSIBLE_ITEM_MAX_COUNT)
+    ] = msgspec.field()
     """1 to 10 Collapsible Items."""
 
     def __post_init__(self: Self) -> None:

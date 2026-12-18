@@ -6,6 +6,11 @@ from typing import Annotated, Iterable, Self
 import msgspec
 from msgspec import UNSET, Meta, Struct, UnsetType
 
+from clyde.constants import (
+    POLL_ANSWER_MAX_COUNT,
+    POLL_ANSWER_TEXT_MAX_LENGTH,
+    POLL_QUESTION_TEXT_MAX_LENGTH,
+)
 from clyde.emoji import Emoji
 
 
@@ -19,9 +24,10 @@ class PollMediaQuestion(Struct, kw_only=True):
         text (UnsetType | str): The text of the field.
     """
 
-    text: UnsetType | Annotated[str, Meta(min_length=1, max_length=300)] = (
-        msgspec.field(default=UNSET)
-    )
+    text: (
+        UnsetType
+        | Annotated[str, Meta(min_length=1, max_length=POLL_QUESTION_TEXT_MAX_LENGTH)]
+    ) = msgspec.field(default=UNSET)
     """The text of the field."""
 
     def set_text(self: Self, text: str) -> "PollMediaQuestion":
@@ -62,9 +68,10 @@ class PollMediaAnswer(Struct, kw_only=True):
         emoji (UnsetType | Emoji): The emoji of the field.
     """
 
-    text: UnsetType | Annotated[str, Meta(min_length=1, max_length=55)] = msgspec.field(
-        default=UNSET
-    )
+    text: (
+        UnsetType
+        | Annotated[str, Meta(min_length=1, max_length=POLL_ANSWER_TEXT_MAX_LENGTH)]
+    ) = msgspec.field(default=UNSET)
     """The text of the field."""
 
     emoji: UnsetType | Emoji = msgspec.field(default=UNSET)
@@ -189,9 +196,9 @@ class Poll(Struct, kw_only=True):
     question: PollMediaQuestion = msgspec.field()
     """The question of the poll."""
 
-    answers: Annotated[list[PollAnswer], Meta(min_length=1, max_length=10)] = (
-        msgspec.field()
-    )
+    answers: Annotated[
+        list[PollAnswer], Meta(min_length=1, max_length=POLL_ANSWER_MAX_COUNT)
+    ] = msgspec.field()
     """Each of the answers available in the poll."""
 
     duration: UnsetType | int = msgspec.field(default=UNSET)

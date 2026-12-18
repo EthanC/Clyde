@@ -7,6 +7,7 @@ from msgspec import UNSET, Meta, Struct, UnsetType
 
 from clyde.component import Component, ComponentTypes
 from clyde.components.unfurled_media_item import UnfurledMediaItem
+from clyde.constants import MEDIA_GALLERY_ITEM_MAX_COUNT
 
 
 class MediaGalleryItem(Struct, kw_only=True):
@@ -119,9 +120,10 @@ class MediaGallery(Component, kw_only=True, tag="MediaGallery"):
     type: ComponentTypes = msgspec.field(default=ComponentTypes.MEDIA_GALLERY)
     """The value of ComponentTypes.MEDIA_GALLERY."""
 
-    items: Annotated[list[MediaGalleryItem], Meta(min_length=1, max_length=10)] = (
-        msgspec.field()
-    )
+    items: Annotated[
+        list[MediaGalleryItem],
+        Meta(min_length=1, max_length=MEDIA_GALLERY_ITEM_MAX_COUNT),
+    ] = msgspec.field()
     """1 to 10 Media Gallery Items."""
 
     def add_item(

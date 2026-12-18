@@ -8,6 +8,7 @@ from msgspec import Meta
 from clyde.component import Component, ComponentTypes, _ComponentOwner
 from clyde.components.button import LinkButton
 from clyde.components.overflow_menu import OverflowMenu
+from clyde.constants import ACTION_ROW_COMPONENT_MAX_COUNT
 
 ActionRowComponent: TypeAlias = LinkButton | OverflowMenu
 
@@ -32,7 +33,8 @@ class ActionRow(Component, kw_only=True):
     """The value of ComponentTypes.ACTION_ROW."""
 
     components: Annotated[
-        list[ActionRowComponent], Meta(min_length=1, max_length=5)
+        list[ActionRowComponent],
+        Meta(min_length=1, max_length=ACTION_ROW_COMPONENT_MAX_COUNT),
     ] = msgspec.field()
     """Up to 5 interactive Link Button and Overflow Menu Components combined."""
 

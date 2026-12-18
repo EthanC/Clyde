@@ -8,7 +8,14 @@ import msgspec
 from msgspec import UNSET, Meta, Struct, UnsetType
 
 from clyde.component import Component, ComponentTypes, _ComponentOwner
-from clyde.constants import OVERFLOW_MENU_ACTION_ITEM_MAX_COUNT
+from clyde.constants import (
+    MENU_ACTION_ITEM_DESCRIPTION_MAX_LENGTH,
+    MENU_ACTION_ITEM_LABEL_MAX_LENGTH,
+    MENU_ACTION_ITEM_URL_MAX_LENGTH,
+    OVERFLOW_MENU_ACTION_ITEM_MAX_COUNT,
+    OVERFLOW_MENU_GROUP_LABEL_MAX_LENGTH,
+    OVERFLOW_MENU_GROUP_MAX_COUNT,
+)
 from clyde.emoji import Emoji
 
 _GROUP_MENUS_KEY: Final[str] = "_clyde_overflow_menus"
@@ -91,15 +98,22 @@ class LinkMenuActionItem(MenuActionItem, kw_only=True):
     style: MenuActionItemStyles = msgspec.field(default=MenuActionItemStyles.LINK)
     """The value of MenuActionItemStyles.LINK."""
 
-    label: Annotated[str, Meta(min_length=1, max_length=80)] = msgspec.field()
+    label: Annotated[
+        str, Meta(min_length=1, max_length=MENU_ACTION_ITEM_LABEL_MAX_LENGTH)
+    ] = msgspec.field()
     """Text that appears on the Menu Action Item; max 80 characters."""
 
-    url: Annotated[str, Meta(max_length=512)] = msgspec.field()
+    url: Annotated[str, Meta(max_length=MENU_ACTION_ITEM_URL_MAX_LENGTH)] = (
+        msgspec.field()
+    )
     """URL for the link-style Menu Action Item; max 512 characters."""
 
-    description: UnsetType | Annotated[str, Meta(min_length=1, max_length=100)] = (
-        msgspec.field(default=UNSET)
-    )
+    description: (
+        UnsetType
+        | Annotated[
+            str, Meta(min_length=1, max_length=MENU_ACTION_ITEM_DESCRIPTION_MAX_LENGTH)
+        ]
+    ) = msgspec.field(default=UNSET)
     """Text that appears below the label; max 100 characters."""
 
     emoji: UnsetType | Emoji = msgspec.field(default=UNSET)
@@ -230,13 +244,17 @@ class OverflowMenuGroup(Struct, kw_only=True, dict=True):
         components (list[LinkMenuActionItem]): 1 to 8 Link Menu Action Items.
     """
 
-    label: UnsetType | Annotated[str, Meta(min_length=1, max_length=80)] = (
-        msgspec.field(default=UNSET)
-    )
+    label: (
+        UnsetType
+        | Annotated[
+            str, Meta(min_length=1, max_length=OVERFLOW_MENU_GROUP_LABEL_MAX_LENGTH)
+        ]
+    ) = msgspec.field(default=UNSET)
     """Header text shown above the group; max 80 characters."""
 
     components: Annotated[
-        list[LinkMenuActionItem], Meta(min_length=1, max_length=8)
+        list[LinkMenuActionItem],
+        Meta(min_length=1, max_length=OVERFLOW_MENU_ACTION_ITEM_MAX_COUNT),
     ] = msgspec.field()
     """1 to 8 Link Menu Action Items."""
 
@@ -383,9 +401,10 @@ class OverflowMenu(Component, kw_only=True, tag="OverflowMenu"):
     type: ComponentTypes = msgspec.field(default=ComponentTypes.OVERFLOW_MENU)
     """The value of ComponentTypes.OVERFLOW_MENU."""
 
-    groups: Annotated[list[OverflowMenuGroup], Meta(min_length=1, max_length=8)] = (
-        msgspec.field()
-    )
+    groups: Annotated[
+        list[OverflowMenuGroup],
+        Meta(min_length=1, max_length=OVERFLOW_MENU_GROUP_MAX_COUNT),
+    ] = msgspec.field()
     """1 to 8 Overflow Menu Groups; max 8 Menu Action Items across all groups."""
 
     def __post_init__(self: Self) -> None:

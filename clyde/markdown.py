@@ -3,6 +3,11 @@
 from collections.abc import Sequence
 from enum import StrEnum
 
+from clyde.constants import (
+    MARKDOWN_BULLETED_LIST_MAX_INDENT,
+    MARKDOWN_NUMBERED_LIST_MAX_INDENT,
+)
+
 
 class GuildNavigationTypes(StrEnum):
     """
@@ -432,9 +437,9 @@ class Markdown:
                         'Bulleted list dictionary "indent" must be an integer'
                     )
 
-                if not 0 <= indent <= 10:
+                if not 0 <= indent <= MARKDOWN_BULLETED_LIST_MAX_INDENT:
                     raise ValueError(
-                        'Bulleted list dictionary "indent" must be between 0 and 10'
+                        f'Bulleted list dictionary "indent" must be between 0 and {MARKDOWN_BULLETED_LIST_MAX_INDENT}'
                     )
             else:
                 raise TypeError("Bulleted list items must be strings or dictionaries")
@@ -480,9 +485,9 @@ class Markdown:
                         'Numbered list dictionary "indent" must be an integer'
                     )
 
-                if not 0 <= indent <= 11:
+                if not 0 <= indent <= MARKDOWN_NUMBERED_LIST_MAX_INDENT:
                     raise ValueError(
-                        'Numbered list dictionary "indent" must be between 0 and 11'
+                        f'Numbered list dictionary "indent" must be between 0 and {MARKDOWN_NUMBERED_LIST_MAX_INDENT}'
                     )
             else:
                 raise TypeError("Numbered list items must be strings or dictionaries")

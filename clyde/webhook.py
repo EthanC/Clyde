@@ -37,9 +37,13 @@ from clyde.components.section import Section
 from clyde.components.seperator import Seperator
 from clyde.components.text_display import TextDisplay
 from clyde.constants import (
+    ALLOWED_MENTIONS_ROLE_MAX_COUNT,
+    ALLOWED_MENTIONS_USER_MAX_COUNT,
     ATTACHMENT_DESCRIPTION_MAX_LENGTH,
     ATTACHMENT_TITLE_MAX_LENGTH,
+    AUDIT_LOG_REASON_MAX_LENGTH,
     MESSAGE_COMPONENT_MAX_COUNT,
+    MESSAGE_CONTENT_MAX_LENGTH,
     MESSAGE_EMBED_MAX_COUNT,
     WEBHOOK_APPLIED_TAG_MAX_COUNT,
     WEBHOOK_FILE_UPLOAD_MAX_SIZE,
@@ -169,14 +173,20 @@ class AllowedMentions(Struct, kw_only=True):
     parse: UnsetType | list[AllowedMentionTypes] = msgspec.field(default=UNSET)
     """An array of Allowed Mention Types to parse from the content."""
 
-    roles: UnsetType | Annotated[list[str], Meta(min_length=1, max_length=100)] = (
-        msgspec.field(default=UNSET)
-    )
+    roles: (
+        UnsetType
+        | Annotated[
+            list[str], Meta(min_length=1, max_length=ALLOWED_MENTIONS_ROLE_MAX_COUNT)
+        ]
+    ) = msgspec.field(default=UNSET)
     """Array of role_ids to mention (max size of 100)."""
 
-    users: UnsetType | Annotated[list[str], Meta(min_length=1, max_length=100)] = (
-        msgspec.field(default=UNSET)
-    )
+    users: (
+        UnsetType
+        | Annotated[
+            list[str], Meta(min_length=1, max_length=ALLOWED_MENTIONS_USER_MAX_COUNT)
+        ]
+    ) = msgspec.field(default=UNSET)
     """Array of user_ids to mention (max size of 100)."""
 
     replied_user: UnsetType | bool = msgspec.field(default=UNSET)
@@ -475,9 +485,9 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
     application_id: UnsetType | None | str = msgspec.field(default=UNSET)
     """The bot/OAuth2 application that created this Webhook."""
 
-    content: UnsetType | None | Annotated[str, Meta(max_length=2000)] = msgspec.field(
-        default=UNSET
-    )
+    content: (
+        UnsetType | None | Annotated[str, Meta(max_length=MESSAGE_CONTENT_MAX_LENGTH)]
+    ) = msgspec.field(default=UNSET)
     """The message contents (up to 2000 characters)."""
 
     username: UnsetType | str = msgspec.field(default=UNSET)
@@ -1264,7 +1274,9 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
             isinstance(description, str)
             and len(description) > ATTACHMENT_DESCRIPTION_MAX_LENGTH
         ):
-            raise ValueError("Attachment description must be 1024 or fewer characters")
+            raise ValueError(
+                f"Attachment description must be {ATTACHMENT_DESCRIPTION_MAX_LENGTH} or fewer characters"
+            )
 
         if not isinstance(self._attachment_manifest, list):
             self._attachment_manifest = []
@@ -1742,8 +1754,10 @@ class Webhook(Struct, kw_only=True, dict=True, weakref=True):
         """Return request headers containing an optional audit log reason."""
         if reason is None:
             return {}
-        elif not reason or len(reason) > 512:
-            raise ValueError("Audit log reason must be between 1 and 512 characters")
+        elif not reason or len(reason) > AUDIT_LOG_REASON_MAX_LENGTH:
+            raise ValueError(
+                f"Audit log reason must be between 1 and {AUDIT_LOG_REASON_MAX_LENGTH} characters"
+            )
 
         return {"headers": {"X-Audit-Log-Reason": quote(reason, safe="")}}
 
